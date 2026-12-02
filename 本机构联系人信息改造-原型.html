@@ -77,6 +77,14 @@
   .section-title { font-size: 14px; font-weight: 600; color: #303d4d; }
   .edit-link { color: #187bff; text-decoration: none; cursor: pointer; font-size: 13px; }
   .edit-link:hover { text-decoration: underline; }
+  .head-actions { display: flex; gap: 18px; }
+  .verify-tip, .reveal-tip { color: #7b8796; margin-bottom: 14px; }
+  .code-row { display: flex; gap: 8px; }
+  .code-row .form-input { flex: 1; }
+  .btn-code { height: 34px; padding: 0 12px; border: 1px solid #d9e0e8; background: #fff; color: #187bff; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+  .reveal-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .reveal-item { display: flex; gap: 8px; }
+  .reveal-item .label { min-width: 110px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 14px; column-gap: 24px; }
   .field { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
   .label { color: #8794a4; margin-right: 6px; flex: 0 0 auto; }
@@ -227,7 +235,7 @@
         <section class="section" id="contactCard">
           <div class="section-head">
             <div class="section-title">联系人信息</div>
-            <a class="edit-link" id="editContact">修改</a>
+            <div class="head-actions"><a class="edit-link" id="viewContact">查看</a><a class="edit-link" id="editContact">修改</a></div>
           </div>
           <div class="grid" id="contactDisplay">
             <div class="field"><span class="label">联系人姓名：</span><span class="value" id="showName">王小明</span></div>
@@ -308,6 +316,37 @@
   </div>
 </div>
 
+<div class="modal-mask" id="viewModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="viewModalTitle">
+    <div class="modal-head"><div class="modal-title" id="viewModalTitle">查看联系人信息</div><button class="modal-close" id="closeViewModal" aria-label="关闭">×</button></div>
+    <div class="modal-body" id="verifyPanel">
+      <div class="verify-tip">验证码将发送至联系人手机号 <span id="maskedPhoneTip"></span></div>
+      <div class="form-row">
+        <label class="form-label" for="codeInput"><span class="required">*</span>验证码</label>
+        <div class="code-row">
+          <input class="form-input" id="codeInput" maxlength="6" placeholder="请输入6位验证码">
+          <button class="btn-code" id="sendCode">获取验证码</button>
+        </div>
+        <div class="form-error" id="errCode"></div>
+      </div>
+    </div>
+    <div class="modal-body" id="revealPanel" style="display:none">
+      <div class="reveal-tip">验证通过，以下为完整联系人信息</div>
+      <div class="reveal-grid">
+        <div class="reveal-item"><span class="label">联系人姓名：</span><span id="revealName"></span></div>
+        <div class="reveal-item"><span class="label">联系人身份证号：</span><span id="revealId"></span></div>
+        <div class="reveal-item"><span class="label">联系人手机号：</span><span id="revealPhone"></span></div>
+        <div class="reveal-item"><span class="label">电子邮箱：</span><span id="revealEmail"></span></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn cancel" id="cancelView">取消</button>
+      <button class="btn save" id="confirmCode">确认查看</button>
+      <button class="btn save" id="closeReveal" style="display:none">关闭</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast">联系人信息保存成功</div>
 
 <script>
@@ -332,17 +371,36 @@
     email: document.getElementById('errEmail')
   };
 
+  function maskName(v) {
+    if (!v) return '--';
+    return v.charAt(0) + '*'.repeat(Math.max(v.length - 1, 1));
+  }
+  function maskId(v) {
+    if (!v) return '--';
+    return v.slice(0, 6) + '********' + v.slice(-4);
+  }
+  function maskPhone(v) {
+    if (!v) return '--';
+    return v.slice(0, 3) + '****' + v.slice(-4);
+  }
+  function maskEmail(v) {
+    if (!v) return '--';
+    var parts = v.split('@');
+    if (parts.length !== 2) return '***';
+    return parts[0].charAt(0) + '***@' + parts[1];
+  }
+
   function showValue(id, value) {
     var el = document.getElementById(id);
-    el.textContent = value ? value : '--';
+    el.textContent = value || '--';
     el.classList.toggle('empty', !value);
   }
 
   function renderContact() {
-    showValue('showName', contact.name);
-    showValue('showId', contact.id);
-    showValue('showPhone', contact.phone);
-    showValue('showEmail', contact.email);
+    showValue('showName', maskName(contact.name));
+    showValue('showId', maskId(contact.id));
+    showValue('showPhone', maskPhone(contact.phone));
+    showValue('showEmail', maskEmail(contact.email));
   }
 
   function clearErrors() {
@@ -391,18 +449,82 @@
     return ok ? { name: name, id: id, phone: phone, email: email } : null;
   }
 
-  function showToast() {
+  function showToast(message) {
     var toast = document.getElementById('toast');
+    toast.textContent = message || '联系人信息保存成功';
     toast.classList.add('show');
     clearTimeout(showToast.timer);
     showToast.timer = setTimeout(function(){ toast.classList.remove('show'); }, 2200);
+  }
+
+  var viewModal = document.getElementById('viewModal');
+  var verifyPanel = document.getElementById('verifyPanel');
+  var revealPanel = document.getElementById('revealPanel');
+  var codeInput = document.getElementById('codeInput');
+  var errCode = document.getElementById('errCode');
+  var confirmCode = document.getElementById('confirmCode');
+  var closeReveal = document.getElementById('closeReveal');
+
+  function openViewModal() {
+    document.getElementById('maskedPhoneTip').textContent = maskPhone(contact.phone);
+    document.getElementById('errCode').textContent = '';
+    codeInput.value = '';
+    codeInput.classList.remove('error');
+    verifyPanel.style.display = 'block';
+    revealPanel.style.display = 'none';
+    confirmCode.style.display = 'inline-block';
+    closeReveal.style.display = 'none';
+    viewModal.classList.add('show');
+    setTimeout(function(){ codeInput.focus(); }, 0);
+  }
+
+  function closeViewModal() { viewModal.classList.remove('show'); }
+
+  function revealContact() {
+    document.getElementById('revealName').textContent = contact.name || '--';
+    document.getElementById('revealId').textContent = contact.id || '--';
+    document.getElementById('revealPhone').textContent = contact.phone || '--';
+    document.getElementById('revealEmail').textContent = contact.email || '--';
+    verifyPanel.style.display = 'none';
+    revealPanel.style.display = 'block';
+    confirmCode.style.display = 'none';
+    closeReveal.style.display = 'inline-block';
   }
 
   document.getElementById('editContact').addEventListener('click', openModal);
   document.getElementById('closeModal').addEventListener('click', closeModal);
   document.getElementById('cancelBtn').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeModal(); });
+
+  document.getElementById('viewContact').addEventListener('click', openViewModal);
+  document.getElementById('closeViewModal').addEventListener('click', closeViewModal);
+  document.getElementById('cancelView').addEventListener('click', closeViewModal);
+  closeReveal.addEventListener('click', closeViewModal);
+  viewModal.addEventListener('click', function(e){ if (e.target === viewModal) closeViewModal(); });
+
+  document.getElementById('sendCode').addEventListener('click', function(){
+    showToast('验证码已发送至联系人手机号');
+  });
+
+  codeInput.addEventListener('input', function(){
+    errCode.textContent = '';
+    codeInput.classList.remove('error');
+  });
+
+  confirmCode.addEventListener('click', function(){
+    if (!/^\d{6}$/.test(codeInput.value.trim())) {
+      errCode.textContent = '请输入6位验证码';
+      codeInput.classList.add('error');
+      return;
+    }
+    revealContact();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    if (viewModal.classList.contains('show')) closeViewModal();
+    else if (modal.classList.contains('show')) closeModal();
+  });
 
   Object.keys(inputs).forEach(function(k){
     inputs[k].addEventListener('input', function(){
@@ -417,7 +539,7 @@
     contact = data;
     renderContact();
     closeModal();
-    showToast();
+    showToast('联系人信息保存成功');
   });
 
   renderContact();
