@@ -122,6 +122,7 @@
   .modal-title { font-size: 15px; font-weight: 600; }
   .modal-close { border: none; background: none; font-size: 18px; color: #8a97a6; cursor: pointer; }
   .modal-body { padding: 20px 20px 6px; }
+  .modal-tip { color: #7b8796; margin-bottom: 14px; }
   .form-row { margin-bottom: 16px; }
   .form-label { display: block; margin-bottom: 6px; color: #536171; }
   .form-label .required { color: #f53f3f; margin-right: 4px; }
@@ -289,6 +290,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head"><div class="modal-title" id="modalTitle">修改联系人信息</div><button class="modal-close" id="closeModal" aria-label="关闭">×</button></div>
     <div class="modal-body">
+      <div class="modal-tip">已保存信息以掩码带入，未修改的字段保存后仍保留原值。</div>
       <div class="form-row">
         <label class="form-label" for="inputName"><span class="required">*</span>联系人姓名</label>
         <input class="form-input" id="inputName" maxlength="30">
@@ -416,10 +418,10 @@
 
   function openModal() {
     clearErrors();
-    inputs.name.value = contact.name === '--' ? '' : contact.name;
-    inputs.id.value = contact.id === '--' ? '' : contact.id;
-    inputs.phone.value = contact.phone === '--' ? '' : contact.phone;
-    inputs.email.value = contact.email === '--' ? '' : contact.email;
+    inputs.name.value = contact.name ? maskName(contact.name) : '';
+    inputs.id.value = contact.id ? maskId(contact.id) : '';
+    inputs.phone.value = contact.phone ? maskPhone(contact.phone) : '';
+    inputs.email.value = contact.email ? maskEmail(contact.email) : '';
     modal.classList.add('show');
     setTimeout(function(){ inputs.name.focus(); }, 0);
   }
@@ -429,23 +431,35 @@
   function validate() {
     clearErrors();
     var ok = true;
-    var name = inputs.name.value.trim();
-    var id = inputs.id.value.trim().toUpperCase();
-    var phone = inputs.phone.value.trim();
-    var email = inputs.email.value.trim();
+    var sameName = inputs.name.value.trim() === maskName(contact.name);
+    var sameId = inputs.id.value.trim() === maskId(contact.id);
+    var samePhone = inputs.phone.value.trim() === maskPhone(contact.phone);
+    var sameEmail = inputs.email.value.trim() === maskEmail(contact.email);
+    var name = sameName ? contact.name : inputs.name.value.trim();
+    var id = sameId ? contact.id : inputs.id.value.trim().toUpperCase();
+    var phone = samePhone ? contact.phone : inputs.phone.value.trim();
+    var email = sameEmail ? contact.email : inputs.email.value.trim();
     var firstInvalid = null;
 
-    if (!name) { setError('name', '请输入联系人姓名'); firstInvalid = firstInvalid || inputs.name; ok = false; }
-    else if (name.length < 2 || name.length > 30) { setError('name', '联系人姓名长度应为2至30个字符'); firstInvalid = firstInvalid || inputs.name; ok = false; }
+    if (!sameName) {
+      if (!name) { setError('name', '请输入联系人姓名'); firstInvalid = firstInvalid || inputs.name; ok = false; }
+      else if (name.length < 2 || name.length > 30) { setError('name', '联系人姓名长度应为2至30个字符'); firstInvalid = firstInvalid || inputs.name; ok = false; }
+    }
 
-    if (!id) { setError('id', '请输入联系人身份证号'); firstInvalid = firstInvalid || inputs.id; ok = false; }
-    else if (!/^\d{17}[\dX]$/.test(id)) { setError('id', '请输入18位有效身份证号'); firstInvalid = firstInvalid || inputs.id; ok = false; }
+    if (!sameId) {
+      if (!id) { setError('id', '请输入联系人身份证号'); firstInvalid = firstInvalid || inputs.id; ok = false; }
+      else if (!/^\d{17}[\dX]$/.test(id)) { setError('id', '请输入18位有效身份证号'); firstInvalid = firstInvalid || inputs.id; ok = false; }
+    }
 
-    if (!phone) { setError('phone', '请输入联系人手机号'); firstInvalid = firstInvalid || inputs.phone; ok = false; }
-    else if (!/^1\d{10}$/.test(phone)) { setError('phone', '请输入11位有效手机号'); firstInvalid = firstInvalid || inputs.phone; ok = false; }
+    if (!samePhone) {
+      if (!phone) { setError('phone', '请输入联系人手机号'); firstInvalid = firstInvalid || inputs.phone; ok = false; }
+      else if (!/^1\d{10}$/.test(phone)) { setError('phone', '请输入11位有效手机号'); firstInvalid = firstInvalid || inputs.phone; ok = false; }
+    }
 
-    if (!email) { setError('email', '请输入电子邮箱'); firstInvalid = firstInvalid || inputs.email; ok = false; }
-    else if (email.length > 64 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError('email', '请输入正确的电子邮箱地址'); firstInvalid = firstInvalid || inputs.email; ok = false; }
+    if (!sameEmail) {
+      if (!email) { setError('email', '请输入电子邮箱'); firstInvalid = firstInvalid || inputs.email; ok = false; }
+      else if (email.length > 64 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError('email', '请输入正确的电子邮箱地址'); firstInvalid = firstInvalid || inputs.email; ok = false; }
+    }
 
     if (firstInvalid) firstInvalid.focus();
     return ok ? { name: name, id: id, phone: phone, email: email } : null;
