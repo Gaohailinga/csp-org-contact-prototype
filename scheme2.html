@@ -121,7 +121,18 @@
   .info-dot { width: 14px; height: 14px; border: 1px solid #98a4b3; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #98a4b3; cursor: help; vertical-align: middle; margin-left: 4px; }
   .info-dot:hover { border-color: #187bff; color: #187bff; }
   .email-tip { color: #8794a4; font-size: 12px; margin: 0 0 16px; line-height: 1.7; }
+  .email-toolbar { display: flex; align-items: center; justify-content: flex-start; margin-bottom: 14px; }
+  .email-toolbar .batch-btn { padding: 7px 16px; }
   .email-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  .email-input-list { display: flex; flex-direction: column; gap: 10px; }
+  .email-input-line { display: flex; align-items: center; gap: 10px; }
+  .email-input-line .form-input { flex: 1; min-width: 0; }
+  .email-remove { color: #f56c6c; font-size: 12px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+  .email-remove:hover { text-decoration: underline; }
+  .email-add-row { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; }
+  .email-add-hint { color: #8794a4; font-size: 12px; }
+  .email-row-error { min-height: 0; margin-top: 3px; }
+  .email-row-error:empty { display: none; }
   .email-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 12px; background: #f7fbff; border: 1px solid #e1f0ff; border-radius: 3px; }
   .email-item.is-default { background: #eef7ff; border-color: #b9dcff; box-shadow: inset 3px 0 0 #187bff; }
   .email-label { color: #8794a4; white-space: nowrap; flex: 0 0 auto; }
@@ -321,8 +332,9 @@
           </div>
         </section>
         <section class="section last">
-          <div class="section-head"><div class="section-title">邮箱配置 <span class="info-dot" title="默认邮箱与「本机构管理 - 联系人信息」中的电子邮箱保持一致">?</span></div><a class="edit-link" id="addEmail">新增邮箱</a></div>
+          <div class="section-head"><div class="section-title">邮箱配置 <span class="info-dot" title="默认邮箱与「本机构管理 - 联系人信息」中的电子邮箱保持一致">?</span></div></div>
           <div class="email-tip">默认邮箱不可删除，可切换；默认邮箱外最多可添加 9 个通知邮箱。</div>
+          <div class="email-toolbar"><button type="button" class="batch-btn" id="addEmail">新增邮箱</button></div>
           <div class="email-grid" id="emailGrid"></div>
         </section>
       </div>
@@ -399,11 +411,15 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle">
     <div class="modal-head"><div class="modal-title" id="emailModalTitle">新增邮箱</div><button class="modal-close" id="closeEmailModal" aria-label="关闭">×</button></div>
     <div class="modal-body">
-      <div class="modal-tip" id="emailModalTip">默认邮箱外最多可添加 9 个通知邮箱。</div>
+      <div class="modal-tip" id="emailModalTip">一次可添加多个通知邮箱，默认邮箱外最多可添加 9 个。</div>
       <div class="form-row">
-        <label class="form-label" for="newEmail"><span class="required">*</span><span id="emailFieldLabel">通知邮箱</span></label>
-        <input class="form-input" id="newEmail" maxlength="64" placeholder="请输入通知邮箱">
+        <div class="form-label"><span class="required">*</span><span id="emailFieldLabel">通知邮箱</span></div>
+        <div class="email-input-list" id="emailInputList"></div>
         <div class="form-error" id="errNewEmail"></div>
+      </div>
+      <div class="email-add-row" id="emailAddRow">
+        <a class="edit-link" id="addEmailRow">+ 继续添加邮箱</a>
+        <span class="email-add-hint" id="emailAddHint"></span>
       </div>
     </div>
     <div class="modal-foot">
@@ -821,7 +837,94 @@
   }
 
   var emailModal = document.getElementById('emailModal');
+  var emailInputList = document.getElementById('emailInputList');
+  var emailAddRow = document.getElementById('emailAddRow');
+  var emailAddHint = document.getElementById('emailAddHint');
   var editingEmailIndex = -1;
+  var emailModalMode = 'add';
+
+  function emailRowErrorOf(input) {
+    var row = input.closest('.email-input-row');
+    return row ? row.querySelector('.email-row-error') : null;
+  }
+
+  function clearEmailErrors() {
+    document.getElementById('errNewEmail').textContent = '';
+    var inputs = emailInputList.querySelectorAll('.email-input');
+    for (var i = 0; i < inputs.length; i++) inputs[i].classList.remove('error');
+    var rowErrors = emailInputList.querySelectorAll('.email-row-error');
+    for (var j = 0; j < rowErrors.length; j++) rowErrors[j].textContent = '';
+  }
+
+  function updateEmailRowState() {
+    var rows = emailInputList.querySelectorAll('.email-input-row');
+    for (var i = 0; i < rows.length; i++) {
+      var input = rows[i].querySelector('.email-input');
+      if (i === 0) input.id = 'newEmail';
+      else input.removeAttribute('id');
+      var remove = rows[i].querySelector('.email-remove');
+      if (emailModalMode === 'edit' || rows.length <= 1) remove.classList.add('is-hidden');
+      else remove.classList.remove('is-hidden');
+    }
+    if (emailModalMode === 'add') {
+      var remaining = 9 - (emails.length - 1);
+      var addLink = document.getElementById('addEmailRow');
+      addLink.classList.toggle('is-hidden', rows.length >= remaining);
+      emailAddHint.textContent = rows.length >= remaining
+        ? '最多添加 ' + remaining + ' 个'
+        : '还可添加 ' + remaining + ' 个';
+    }
+  }
+
+  function addEmailInputRow(value) {
+    var row = document.createElement('div');
+    row.className = 'email-input-row';
+
+    var line = document.createElement('div');
+    line.className = 'email-input-line';
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'form-input email-input';
+    input.maxLength = 64;
+    input.placeholder = emailModalMode === 'edit' && editingEmailIndex === 0 ? '请输入默认邮箱' : '请输入通知邮箱';
+    input.value = value || '';
+    input.addEventListener('input', function(){
+      input.classList.remove('error');
+      var rowError = emailRowErrorOf(input);
+      if (rowError) rowError.textContent = '';
+      document.getElementById('errNewEmail').textContent = '';
+    });
+
+    var remove = document.createElement('a');
+    remove.className = 'email-remove';
+    remove.href = 'javascript:void(0)';
+    remove.textContent = '删除';
+    remove.addEventListener('click', function(){
+      if (emailInputList.querySelectorAll('.email-input-row').length <= 1) return;
+      emailInputList.removeChild(row);
+      updateEmailRowState();
+    });
+
+    line.appendChild(input);
+    line.appendChild(remove);
+
+    var rowError = document.createElement('div');
+    rowError.className = 'form-error email-row-error';
+
+    row.appendChild(line);
+    row.appendChild(rowError);
+    emailInputList.appendChild(row);
+    updateEmailRowState();
+    return input;
+  }
+
+  function renderEmailInputs(values) {
+    emailInputList.innerHTML = '';
+    var list = values && values.length ? values : [''];
+    for (var i = 0; i < list.length; i++) addEmailInputRow(list[i]);
+    updateEmailRowState();
+  }
 
   function openEmailModal(index) {
     var isEdit = typeof index === 'number' && index >= 0;
@@ -831,59 +934,86 @@
     }
 
     editingEmailIndex = isEdit ? index : -1;
+    emailModalMode = isEdit ? 'edit' : 'add';
     var isDefault = isEdit && emails[index].toLowerCase() === contact.email.toLowerCase();
-    var input = document.getElementById('newEmail');
     var title = document.getElementById('emailModalTitle');
     var tip = document.getElementById('emailModalTip');
     var fieldLabel = document.getElementById('emailFieldLabel');
 
-    title.textContent = isEdit ? '编辑通知邮箱' : '新增邮箱';
+    title.textContent = isEdit ? (isDefault ? '编辑默认邮箱' : '编辑通知邮箱') : '新增邮箱';
     tip.textContent = isEdit
       ? (isDefault ? '默认邮箱修改后，将同步更新本机构管理 - 联系人信息中的电子邮箱。' : '修改后立即生效，邮箱不可与已有邮箱重复。')
-      : '默认邮箱外最多可添加 9 个通知邮箱。';
-    fieldLabel.textContent = '通知邮箱';
-    input.value = isEdit ? emails[index] : '';
-    input.placeholder = '请输入通知邮箱';
-    input.classList.remove('error');
-    document.getElementById('errNewEmail').textContent = '';
+      : '一次可添加多个通知邮箱，默认邮箱外最多可添加 9 个。';
+    fieldLabel.textContent = isDefault ? '默认邮箱' : '通知邮箱';
+    renderEmailInputs(isEdit ? [emails[index]] : ['']);
+    emailAddRow.classList.toggle('is-hidden', isEdit);
+    clearEmailErrors();
     emailModal.classList.add('show');
-    setTimeout(function(){ input.focus(); }, 0);
+    var firstInput = emailInputList.querySelector('.email-input');
+    setTimeout(function(){ if (firstInput) firstInput.focus(); }, 0);
   }
 
   function closeEmailModal() {
     editingEmailIndex = -1;
+    emailModalMode = 'add';
     emailModal.classList.remove('show');
   }
 
-  function saveNewEmail() {
-    var input = document.getElementById('newEmail');
-    var err = document.getElementById('errNewEmail');
-    var email = input.value.trim();
-    var editIndex = editingEmailIndex;
+  function setEmailRowError(input, message) {
+    input.classList.add('error');
+    var rowError = emailRowErrorOf(input);
+    if (rowError) rowError.textContent = message;
+  }
 
-    if (!email) {
-      err.textContent = '请输入通知邮箱';
-      input.classList.add('error');
+  function saveNewEmail() {
+    var err = document.getElementById('errNewEmail');
+    var editIndex = editingEmailIndex;
+    clearEmailErrors();
+
+    var rows = emailInputList.querySelectorAll('.email-input-row');
+    var entries = [];
+    for (var i = 0; i < rows.length; i++) {
+      var input = rows[i].querySelector('.email-input');
+      var value = input.value.trim();
+      if (value) entries.push({ input: input, value: value });
+    }
+
+    if (!entries.length) {
+      err.textContent = editIndex >= 0 ? (editIndex === 0 ? '请输入默认邮箱' : '请输入通知邮箱') : '请输入至少一个邮箱';
+      if (rows[0]) rows[0].querySelector('.email-input').classList.add('error');
       return;
     }
-    if (email.length > 64 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      err.textContent = '请输入正确的电子邮箱地址';
-      input.classList.add('error');
-      return;
+
+    var seen = {};
+    var firstInvalid = null;
+    for (var k = 0; k < entries.length; k++) {
+      var entry = entries[k];
+      var lower = entry.value.toLowerCase();
+      var message = '';
+      if (entry.value.length > 64 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entry.value)) {
+        message = '请输入正确的电子邮箱地址';
+      } else if (seen[lower]) {
+        message = '该邮箱重复';
+      } else if (emails.some(function(item, idx){
+        return idx !== editIndex && item.toLowerCase() === lower;
+      })) {
+        message = '该邮箱已存在';
+      }
+      if (message) {
+        setEmailRowError(entry.input, message);
+        if (!firstInvalid) firstInvalid = entry.input;
+      }
+      seen[lower] = true;
     }
-    if (emails.some(function(item, index){
-      return index !== editIndex && item.toLowerCase() === email.toLowerCase();
-    })) {
-      err.textContent = '该邮箱已存在';
-      input.classList.add('error');
-      return;
-    }
-    if (editIndex === -1 && emails.length - 1 >= 9) {
-      err.textContent = '邮箱仅限添加9个';
+
+    if (firstInvalid) {
+      err.textContent = '请检查邮箱填写';
+      firstInvalid.focus();
       return;
     }
 
     if (editIndex >= 0) {
+      var email = entries[0].value;
       var wasDefault = emails[editIndex].toLowerCase() === contact.email.toLowerCase();
       emails[editIndex] = email;
       if (wasDefault) {
@@ -896,10 +1026,16 @@
       return;
     }
 
-    emails.push(email);
+    var remaining = 9 - (emails.length - 1);
+    if (entries.length > remaining) {
+      err.textContent = '最多还能添加 ' + remaining + ' 个通知邮箱';
+      return;
+    }
+
+    for (var n = 0; n < entries.length; n++) emails.push(entries[n].value);
     renderEmails();
     closeEmailModal();
-    showToast('邮箱已新增');
+    showToast(entries.length > 1 ? '已新增' + entries.length + '个邮箱' : '邮箱已新增');
   }
 
   var deleteEmailModal = document.getElementById('deleteEmailModal');
@@ -929,9 +1065,14 @@
   document.getElementById('cancelEmail').addEventListener('click', closeEmailModal);
   document.getElementById('saveEmail').addEventListener('click', saveNewEmail);
   emailModal.addEventListener('click', function(e){ if (e.target === emailModal) closeEmailModal(); });
-  document.getElementById('newEmail').addEventListener('input', function(){
-    document.getElementById('errNewEmail').textContent = '';
-    this.classList.remove('error');
+  document.getElementById('addEmailRow').addEventListener('click', function(){
+    var rowCount = emailInputList.querySelectorAll('.email-input-row').length;
+    var remaining = 9 - (emails.length - 1);
+    if (rowCount >= remaining) {
+      document.getElementById('errNewEmail').textContent = '最多还能添加 ' + remaining + ' 个通知邮箱';
+      return;
+    }
+    addEmailInputRow('').focus();
   });
   document.getElementById('closeDeleteEmail').addEventListener('click', closeDeleteEmailModal);
   document.getElementById('cancelDeleteEmail').addEventListener('click', closeDeleteEmailModal);
