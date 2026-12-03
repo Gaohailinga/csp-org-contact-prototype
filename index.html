@@ -118,18 +118,14 @@
   .config-switch { color: #303d4d; }
   .info-dot { width: 14px; height: 14px; border: 1px solid #98a4b3; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #98a4b3; }
   .email-tip { color: #8794a4; font-size: 12px; margin: 0 0 16px; line-height: 1.7; }
-  .email-group + .email-group { margin-top: 20px; padding-top: 18px; border-top: 1px dashed #edf1f5; }
-  .email-group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .email-group-head .edit-link { margin-left: auto; }
-  .email-group-title { font-size: 13px; font-weight: 600; color: #303d4d; }
-  .email-group-note, .email-count { color: #8794a4; font-size: 12px; }
-  .email-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 24px; }
-  .email-item { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
-  .contact-email-item { grid-column: 1 / -1; display: flex; width: 100%; padding: 10px 12px; background: #f7fbff; border: 1px solid #e1f0ff; border-radius: 3px; }
-  .email-label { color: #8794a4; white-space: nowrap; }
-  .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .email-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  .email-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 12px; background: #f7fbff; border: 1px solid #e1f0ff; border-radius: 3px; }
+  .email-label { color: #8794a4; white-space: nowrap; flex: 0 0 auto; }
+  .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
   .email-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .edit-email { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
   .delete-email { color: #f56c6c; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .edit-email:hover, .delete-email:hover { text-decoration: underline; }
   .modal-sm { width: 420px; }
   .btn.danger { background: #f56c6c; border-color: #f56c6c; color: #fff; }
 
@@ -319,9 +315,9 @@
           </div>
         </section>
         <section class="section last">
-          <div class="section-head"><div class="section-title">邮箱配置</div></div>
-          <div class="email-tip">联系人邮箱默认取机构入驻邮箱，并与“本机构信息 - 联系人信息”中的电子邮箱保持一致，不支持删除；其余邮箱为通知邮箱，可新增和删除，最多 9 个。</div>
-          <div id="emailGrid"></div>
+          <div class="section-head"><div class="section-title">邮箱配置</div><a class="edit-link" id="addEmail">新增邮箱</a></div>
+          <div class="email-tip">联系人邮箱与“本机构信息 - 联系人信息”中的电子邮箱保持一致；所有邮箱均支持编辑，除联系人邮箱外支持删除，最多可添加 9 个邮箱。</div>
+          <div class="email-grid" id="emailGrid"></div>
         </section>
       </div>
     </div>
@@ -394,12 +390,12 @@
 
 <div class="modal-mask" id="emailModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle">
-    <div class="modal-head"><div class="modal-title" id="emailModalTitle">新增通知邮箱</div><button class="modal-close" id="closeEmailModal" aria-label="关闭">×</button></div>
+    <div class="modal-head"><div class="modal-title" id="emailModalTitle">新增邮箱</div><button class="modal-close" id="closeEmailModal" aria-label="关闭">×</button></div>
     <div class="modal-body">
-      <div class="modal-tip">新增邮箱归入通知邮箱，通知邮箱最多可添加 9 个。</div>
+      <div class="modal-tip" id="emailModalTip">新增邮箱最多可添加 9 个。</div>
       <div class="form-row">
-        <label class="form-label" for="newEmail"><span class="required">*</span>通知邮箱</label>
-        <input class="form-input" id="newEmail" maxlength="64" placeholder="请输入通知邮箱">
+        <label class="form-label" for="newEmail"><span class="required">*</span><span id="emailFieldLabel">邮箱</span></label>
+        <input class="form-input" id="newEmail" maxlength="64" placeholder="请输入邮箱">
         <div class="form-error" id="errNewEmail"></div>
       </div>
     </div>
@@ -671,108 +667,89 @@
 
   function renderEmails() {
     var grid = document.getElementById('emailGrid');
-    var notifyEmails = emails.slice(1);
     grid.innerHTML = '';
 
-    var contactGroup = document.createElement('div');
-    contactGroup.className = 'email-group';
-    var contactHead = document.createElement('div');
-    contactHead.className = 'email-group-head';
-    var contactTitle = document.createElement('span');
-    contactTitle.className = 'email-group-title';
-    contactTitle.textContent = '联系人邮箱';
-    var contactNote = document.createElement('span');
-    contactNote.className = 'email-group-note';
-    contactNote.textContent = '与联系人信息中的电子邮箱保持一致，不支持删除';
-    contactHead.appendChild(contactTitle);
-    contactHead.appendChild(contactNote);
-
-    var contactGrid = document.createElement('div');
-    contactGrid.className = 'email-grid';
-    var contactItem = document.createElement('div');
-    contactItem.className = 'email-item contact-email-item';
-    var contactLabel = document.createElement('span');
-    contactLabel.className = 'email-label';
-    contactLabel.textContent = '联系人邮箱：';
-    var contactValue = document.createElement('span');
-    contactValue.className = 'email-value';
-    contactValue.textContent = emails[0];
-    contactItem.appendChild(contactLabel);
-    contactItem.appendChild(contactValue);
-    contactGrid.appendChild(contactItem);
-    contactGroup.appendChild(contactHead);
-    contactGroup.appendChild(contactGrid);
-
-    var notifyGroup = document.createElement('div');
-    notifyGroup.className = 'email-group';
-    var notifyHead = document.createElement('div');
-    notifyHead.className = 'email-group-head';
-    var notifyTitle = document.createElement('span');
-    notifyTitle.className = 'email-group-title';
-    notifyTitle.textContent = '通知邮箱';
-    var notifyCount = document.createElement('span');
-    notifyCount.className = 'email-count';
-    notifyCount.textContent = notifyEmails.length + '/9';
-    var addLink = document.createElement('a');
-    addLink.className = 'edit-link';
-    addLink.id = 'editEmail';
-    addLink.textContent = '新增通知邮箱';
-    addLink.addEventListener('click', openEmailModal);
-    notifyHead.appendChild(notifyTitle);
-    notifyHead.appendChild(notifyCount);
-    notifyHead.appendChild(addLink);
-
-    var notifyGrid = document.createElement('div');
-    notifyGrid.className = 'email-grid';
-    notifyEmails.forEach(function(email, index){
+    emails.forEach(function(email, index){
       var item = document.createElement('div');
       item.className = 'email-item';
+      item.setAttribute('data-email-index', index);
+
       var label = document.createElement('span');
       label.className = 'email-label';
-      label.textContent = '通知邮箱' + (index + 1) + '：';
+      label.textContent = index === 0 ? '联系人邮箱：' : '邮箱' + index + '：';
+
       var value = document.createElement('span');
       value.className = 'email-value';
       value.textContent = email;
+      value.title = email;
+
       var actions = document.createElement('span');
       actions.className = 'email-actions';
-      var del = document.createElement('a');
-      del.className = 'delete-email';
-      del.href = 'javascript:void(0)';
-      del.textContent = '删除';
-      del.addEventListener('click', function(){ askDeleteEmail(index + 1); });
-      actions.appendChild(del);
+
+      var edit = document.createElement('a');
+      edit.className = 'edit-email';
+      edit.href = 'javascript:void(0)';
+      edit.textContent = '编辑';
+      edit.addEventListener('click', function(){ openEmailModal(index); });
+      actions.appendChild(edit);
+
+      if (index > 0) {
+        var del = document.createElement('a');
+        del.className = 'delete-email';
+        del.href = 'javascript:void(0)';
+        del.textContent = '删除';
+        del.addEventListener('click', function(){ askDeleteEmail(index); });
+        actions.appendChild(del);
+      }
+
       item.appendChild(label);
       item.appendChild(value);
       item.appendChild(actions);
-      notifyGrid.appendChild(item);
+      grid.appendChild(item);
     });
-    notifyGroup.appendChild(notifyHead);
-    notifyGroup.appendChild(notifyGrid);
-
-    grid.appendChild(contactGroup);
-    grid.appendChild(notifyGroup);
   }
 
   var emailModal = document.getElementById('emailModal');
-  function openEmailModal() {
-    if (emails.length - 1 >= 9) {
-      showToast('通知邮箱仅限添加9个');
+  var editingEmailIndex = -1;
+
+  function openEmailModal(index) {
+    var isEdit = typeof index === 'number' && index >= 0;
+    if (!isEdit && emails.length - 1 >= 9) {
+      showToast('邮箱仅限添加9个');
       return;
     }
+
+    editingEmailIndex = isEdit ? index : -1;
+    var isContact = editingEmailIndex === 0;
     var input = document.getElementById('newEmail');
-    input.value = '';
+    var title = document.getElementById('emailModalTitle');
+    var tip = document.getElementById('emailModalTip');
+    var fieldLabel = document.getElementById('emailFieldLabel');
+
+    title.textContent = isEdit ? (isContact ? '编辑联系人邮箱' : '编辑邮箱') : '新增邮箱';
+    tip.textContent = isEdit ? '修改后立即生效，邮箱不可与已有邮箱重复。' : '新增邮箱最多可添加 9 个。';
+    fieldLabel.textContent = isContact ? '联系人邮箱' : '邮箱';
+    input.value = isEdit ? emails[index] : '';
+    input.placeholder = isContact ? '请输入联系人邮箱' : '请输入邮箱';
     input.classList.remove('error');
     document.getElementById('errNewEmail').textContent = '';
     emailModal.classList.add('show');
     setTimeout(function(){ input.focus(); }, 0);
   }
-  function closeEmailModal() { emailModal.classList.remove('show'); }
+
+  function closeEmailModal() {
+    editingEmailIndex = -1;
+    emailModal.classList.remove('show');
+  }
+
   function saveNewEmail() {
     var input = document.getElementById('newEmail');
     var err = document.getElementById('errNewEmail');
     var email = input.value.trim();
+    var editIndex = editingEmailIndex;
+
     if (!email) {
-      err.textContent = '请输入通知邮箱';
+      err.textContent = editIndex === 0 ? '请输入联系人邮箱' : '请输入邮箱';
       input.classList.add('error');
       return;
     }
@@ -781,19 +758,34 @@
       input.classList.add('error');
       return;
     }
-    if (emails.some(function(item){ return item.toLowerCase() === email.toLowerCase(); })) {
+    if (emails.some(function(item, index){
+      return index !== editIndex && item.toLowerCase() === email.toLowerCase();
+    })) {
       err.textContent = '该邮箱已存在';
       input.classList.add('error');
       return;
     }
-    if (emails.length - 1 >= 9) {
-      err.textContent = '通知邮箱仅限添加9个';
+    if (editIndex === -1 && emails.length - 1 >= 9) {
+      err.textContent = '邮箱仅限添加9个';
       return;
     }
+
+    if (editIndex >= 0) {
+      emails[editIndex] = email;
+      if (editIndex === 0) {
+        contact.email = email;
+        renderContact();
+      }
+      renderEmails();
+      closeEmailModal();
+      showToast(editIndex === 0 ? '联系人邮箱已更新' : '邮箱已更新');
+      return;
+    }
+
     emails.push(email);
     renderEmails();
     closeEmailModal();
-    showToast('通知邮箱已新增');
+    showToast('邮箱已新增');
   }
 
   var deleteEmailModal = document.getElementById('deleteEmailModal');
@@ -801,7 +793,7 @@
   function askDeleteEmail(index) {
     if (index < 1) return;
     pendingDeleteIndex = index;
-    document.getElementById('deleteEmailText').textContent = '确认删除通知邮箱“' + emails[index] + '”？删除后不可恢复。';
+    document.getElementById('deleteEmailText').textContent = '确认删除邮箱“' + emails[index] + '”？删除后不可恢复。';
     deleteEmailModal.classList.add('show');
   }
   function closeDeleteEmailModal() {
@@ -812,11 +804,12 @@
     if (pendingDeleteIndex > 0) {
       emails.splice(pendingDeleteIndex, 1);
       renderEmails();
-      showToast('通知邮箱已删除');
+      showToast('邮箱已删除');
     }
     closeDeleteEmailModal();
   }
 
+  document.getElementById('addEmail').addEventListener('click', function(){ openEmailModal(-1); });
   document.getElementById('closeEmailModal').addEventListener('click', closeEmailModal);
   document.getElementById('cancelEmail').addEventListener('click', closeEmailModal);
   document.getElementById('saveEmail').addEventListener('click', saveNewEmail);
