@@ -117,11 +117,14 @@
   .config-row-title { font-size: 14px; font-weight: 600; color: #303d4d; margin-bottom: 14px; }
   .config-line { display: flex; align-items: center; gap: 10px; color: #5f6d7e; }
   .config-switch { color: #303d4d; }
-  .info-dot { width: 14px; height: 14px; border: 1px solid #98a4b3; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #98a4b3; }
+  .info-dot { width: 14px; height: 14px; border: 1px solid #98a4b3; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #98a4b3; cursor: help; vertical-align: middle; margin-left: 4px; }
+  .info-dot:hover { border-color: #187bff; color: #187bff; }
   .email-tip { color: #8794a4; font-size: 12px; margin: 0 0 16px; line-height: 1.7; }
   .email-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
   .email-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 12px; background: #f7fbff; border: 1px solid #e1f0ff; border-radius: 3px; }
+  .email-item.is-default { background: #eef7ff; border-color: #b9dcff; box-shadow: inset 3px 0 0 #187bff; }
   .email-label { color: #8794a4; white-space: nowrap; flex: 0 0 auto; }
+  .email-default-tag { flex: 0 0 auto; height: 18px; line-height: 18px; padding: 0 6px; border-radius: 2px; background: #187bff; color: #fff; font-size: 11px; }
   .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
   .email-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .edit-email { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
@@ -316,8 +319,8 @@
           </div>
         </section>
         <section class="section last">
-          <div class="section-head"><div class="section-title">邮箱配置</div><a class="edit-link" id="addEmail">新增邮箱</a></div>
-          <div class="email-tip">联系人邮箱与“本机构信息 - 联系人信息”中的电子邮箱保持一致；所有邮箱均支持编辑，除联系人邮箱外支持删除，最多可添加 9 个邮箱。</div>
+          <div class="section-head"><div class="section-title">邮箱配置 <span class="info-dot" title="联系人邮箱与「本机构管理 - 联系人信息」中的电子邮箱保持一致">?</span></div><a class="edit-link" id="addEmail">新增邮箱</a></div>
+          <div class="email-tip">所有邮箱均支持编辑，除联系人邮箱外支持删除，最多可添加 9 个邮箱。</div>
           <div class="email-grid" id="emailGrid"></div>
         </section>
       </div>
@@ -720,6 +723,15 @@
       label.className = 'email-label';
       label.textContent = index === 0 ? '联系人邮箱：' : '通知邮箱' + index + '：';
 
+      var defaultTag = null;
+      if (index === 0) {
+        item.classList.add('is-default');
+        defaultTag = document.createElement('span');
+        defaultTag.className = 'email-default-tag';
+        defaultTag.textContent = '默认';
+        defaultTag.title = '与「本机构管理 - 联系人信息」中的电子邮箱保持一致';
+      }
+
       var value = document.createElement('span');
       value.className = 'email-value';
       value.textContent = email;
@@ -745,6 +757,7 @@
       }
 
       item.appendChild(label);
+      if (defaultTag) item.appendChild(defaultTag);
       item.appendChild(value);
       item.appendChild(actions);
       grid.appendChild(item);
