@@ -125,7 +125,6 @@
   .contact-email-item { grid-column: 1 / -1; display: flex; width: 100%; padding: 10px 12px; background: #f7fbff; border: 1px solid #e1f0ff; border-radius: 3px; }
   .email-label { color: #8794a4; white-space: nowrap; }
   .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-  .default-tag { background: #e8f4ff; color: #187bff; border: 1px solid #b9dcff; border-radius: 2px; padding: 1px 5px; font-size: 11px; white-space: nowrap; }
   .email-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .delete-email { color: #f56c6c; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
   .modal-sm { width: 420px; }
@@ -692,12 +691,8 @@
     var contactValue = document.createElement('span');
     contactValue.className = 'email-value';
     contactValue.textContent = emails[0];
-    var defaultTag = document.createElement('span');
-    defaultTag.className = 'default-tag';
-    defaultTag.textContent = '默认';
     contactItem.appendChild(contactLabel);
     contactItem.appendChild(contactValue);
-    contactItem.appendChild(defaultTag);
     contactGrid.appendChild(contactItem);
     contactGroup.appendChild(contactHead);
     contactGroup.appendChild(contactGrid);
