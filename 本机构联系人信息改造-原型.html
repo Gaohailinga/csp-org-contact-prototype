@@ -676,7 +676,7 @@
 
       var label = document.createElement('span');
       label.className = 'email-label';
-      label.textContent = index === 0 ? '联系人邮箱：' : '邮箱' + index + '：';
+      label.textContent = index === 0 ? '联系人邮箱：' : '通知邮箱' + index + '：';
 
       var value = document.createElement('span');
       value.className = 'email-value';
@@ -726,11 +726,11 @@
     var tip = document.getElementById('emailModalTip');
     var fieldLabel = document.getElementById('emailFieldLabel');
 
-    title.textContent = isEdit ? (isContact ? '编辑联系人邮箱' : '编辑邮箱') : '新增邮箱';
+    title.textContent = isEdit ? (isContact ? '编辑联系人邮箱' : '编辑通知邮箱') : '新增邮箱';
     tip.textContent = isEdit ? '修改后立即生效，邮箱不可与已有邮箱重复。' : '新增邮箱最多可添加 9 个。';
-    fieldLabel.textContent = isContact ? '联系人邮箱' : '邮箱';
+    fieldLabel.textContent = isContact ? '联系人邮箱' : (isEdit ? '通知邮箱' : '邮箱');
     input.value = isEdit ? emails[index] : '';
-    input.placeholder = isContact ? '请输入联系人邮箱' : '请输入邮箱';
+    input.placeholder = isContact ? '请输入联系人邮箱' : (isEdit ? '请输入通知邮箱' : '请输入邮箱');
     input.classList.remove('error');
     document.getElementById('errNewEmail').textContent = '';
     emailModal.classList.add('show');
@@ -749,7 +749,7 @@
     var editIndex = editingEmailIndex;
 
     if (!email) {
-      err.textContent = editIndex === 0 ? '请输入联系人邮箱' : '请输入邮箱';
+      err.textContent = editIndex === 0 ? '请输入联系人邮箱' : (editIndex > 0 ? '请输入通知邮箱' : '请输入邮箱');
       input.classList.add('error');
       return;
     }
@@ -778,7 +778,7 @@
       }
       renderEmails();
       closeEmailModal();
-      showToast(editIndex === 0 ? '联系人邮箱已更新' : '邮箱已更新');
+      showToast(editIndex === 0 ? '联系人邮箱已更新' : '通知邮箱已更新');
       return;
     }
 
@@ -793,7 +793,7 @@
   function askDeleteEmail(index) {
     if (index < 1) return;
     pendingDeleteIndex = index;
-    document.getElementById('deleteEmailText').textContent = '确认删除邮箱“' + emails[index] + '”？删除后不可恢复。';
+    document.getElementById('deleteEmailText').textContent = '确认删除通知邮箱“' + emails[index] + '”？删除后不可恢复。';
     deleteEmailModal.classList.add('show');
   }
   function closeDeleteEmailModal() {
@@ -804,7 +804,7 @@
     if (pendingDeleteIndex > 0) {
       emails.splice(pendingDeleteIndex, 1);
       renderEmails();
-      showToast('邮箱已删除');
+      showToast('通知邮箱已删除');
     }
     closeDeleteEmailModal();
   }
