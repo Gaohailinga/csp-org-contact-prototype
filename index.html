@@ -126,8 +126,8 @@
   .email-item.is-default { background: #eef7ff; border-color: #b9dcff; box-shadow: inset 3px 0 0 #187bff; }
   .email-label { color: #8794a4; white-space: nowrap; flex: 0 0 auto; }
   .email-default-tag { flex: 0 0 auto; height: 18px; line-height: 18px; padding: 0 6px; border-radius: 2px; background: #187bff; color: #fff; font-size: 11px; }
-  .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
-  .email-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; min-width: 0; }
+  .email-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
   .edit-email { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
   .delete-email { color: #f56c6c; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
   .edit-email:hover, .delete-email:hover { text-decoration: underline; }
@@ -776,8 +776,8 @@
       }
 
       item.appendChild(label);
-      if (defaultTag) item.appendChild(defaultTag);
       item.appendChild(value);
+      if (defaultTag) item.appendChild(defaultTag);
       item.appendChild(actions);
       grid.appendChild(item);
     });
