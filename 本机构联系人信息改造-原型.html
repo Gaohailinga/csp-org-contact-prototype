@@ -116,11 +116,15 @@
   .info-dot { width: 14px; height: 14px; border: 1px solid #98a4b3; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #98a4b3; }
   .email-tip { color: #8794a4; font-size: 12px; margin: 0 0 14px; }
   .email-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 24px; }
-  .email-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .email-item { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
   .email-label { color: #8794a4; white-space: nowrap; }
-  .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .default-tag { background: #e8f4ff; color: #187bff; border: 1px solid #b9dcff; border-radius: 2px; padding: 1px 5px; font-size: 11px; white-space: nowrap; }
-  .set-default { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .email-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .set-default, .delete-email { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .delete-email { color: #f56c6c; }
+  .modal-sm { width: 420px; }
+  .btn.danger { background: #f56c6c; border-color: #f56c6c; color: #fff; }
   .email-radio-list { display: grid; gap: 12px; }
   .email-radio-item { display: flex; align-items: center; gap: 10px; }
 
@@ -311,7 +315,7 @@
         </section>
         <section class="section last">
           <div class="section-head"><div class="section-title">通知接收邮箱配置</div><a class="edit-link" id="editEmail">编辑</a></div>
-          <div class="email-tip">默认邮箱为联系人邮箱，可在“本机构信息 - 联系人信息”中修改；也可点击非默认邮箱后的“设为默认”进行切换。</div>
+          <div class="email-tip">默认邮箱为联系人邮箱，可在“本机构信息 - 联系人信息”中修改；非默认邮箱支持“设为默认”和“删除”，默认邮箱不可删除。</div>
           <div class="email-grid" id="emailGrid"></div>
         </section>
       </div>
@@ -396,6 +400,19 @@
     <div class="modal-foot">
       <button class="btn cancel" id="cancelEmail">取消</button>
       <button class="btn save" id="saveEmail">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="deleteEmailModal">
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="deleteEmailTitle">
+    <div class="modal-head"><div class="modal-title" id="deleteEmailTitle">删除邮箱</div><button class="modal-close" id="closeDeleteEmail" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <div class="modal-tip" id="deleteEmailText">确认删除该邮箱？删除后不可恢复。</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn cancel" id="cancelDeleteEmail">取消</button>
+      <button class="btn danger" id="confirmDeleteEmail">确认删除</button>
     </div>
   </div>
 </div>
@@ -660,12 +677,21 @@
         tag.textContent = '默认邮箱';
         item.appendChild(tag);
       } else {
+        var actions = document.createElement('span');
+        actions.className = 'email-actions';
         var link = document.createElement('a');
         link.className = 'set-default';
         link.href = 'javascript:void(0)';
         link.textContent = '设为默认';
         link.addEventListener('click', function(){ setDefaultEmail(index); });
-        item.appendChild(link);
+        var del = document.createElement('a');
+        del.className = 'delete-email';
+        del.href = 'javascript:void(0)';
+        del.textContent = '删除';
+        del.addEventListener('click', function(){ askDeleteEmail(index); });
+        actions.appendChild(link);
+        actions.appendChild(del);
+        item.appendChild(actions);
       }
       grid.appendChild(item);
     });
@@ -709,11 +735,36 @@
     closeEmailModal();
   }
 
+  var deleteEmailModal = document.getElementById('deleteEmailModal');
+  var pendingDeleteIndex = -1;
+  function askDeleteEmail(index) {
+    if (index === 0) return;
+    pendingDeleteIndex = index;
+    document.getElementById('deleteEmailText').textContent = '确认删除邮箱“' + emails[index] + '”？删除后不可恢复。';
+    deleteEmailModal.classList.add('show');
+  }
+  function closeDeleteEmailModal() {
+    deleteEmailModal.classList.remove('show');
+    pendingDeleteIndex = -1;
+  }
+  function confirmDeleteEmail() {
+    if (pendingDeleteIndex > 0) {
+      emails.splice(pendingDeleteIndex, 1);
+      renderEmails();
+      showToast('邮箱已删除');
+    }
+    closeDeleteEmailModal();
+  }
+
   document.getElementById('editEmail').addEventListener('click', openEmailModal);
   document.getElementById('closeEmailModal').addEventListener('click', closeEmailModal);
   document.getElementById('cancelEmail').addEventListener('click', closeEmailModal);
   document.getElementById('saveEmail').addEventListener('click', saveEmailDefault);
   emailModal.addEventListener('click', function(e){ if (e.target === emailModal) closeEmailModal(); });
+  document.getElementById('closeDeleteEmail').addEventListener('click', closeDeleteEmailModal);
+  document.getElementById('cancelDeleteEmail').addEventListener('click', closeDeleteEmailModal);
+  document.getElementById('confirmDeleteEmail').addEventListener('click', confirmDeleteEmail);
+  deleteEmailModal.addEventListener('click', function(e){ if (e.target === deleteEmailModal) closeDeleteEmailModal(); });
 
   function showConfigPage() {
     document.getElementById('pageOrg').classList.add('is-hidden');
@@ -739,7 +790,9 @@
   document.getElementById('sideOrg').addEventListener('click', showOrgPage);
 
   document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && emailModal.classList.contains('show')) closeEmailModal();
+    if (e.key !== 'Escape') return;
+    if (deleteEmailModal.classList.contains('show')) closeDeleteEmailModal();
+    else if (emailModal.classList.contains('show')) closeEmailModal();
   });
 
   document.getElementById('saveBtn').addEventListener('click', function(){
