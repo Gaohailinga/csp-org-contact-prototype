@@ -115,8 +115,9 @@
   .is-hidden { display: none !important; }
   .config-row { margin-bottom: 22px; }
   .config-row-title { font-size: 14px; font-weight: 600; color: #303d4d; margin-bottom: 14px; }
-  .config-line { display: flex; align-items: center; gap: 10px; color: #5f6d7e; }
+  .config-line { display: flex; align-items: center; gap: 10px; color: #5f6d7e; flex-wrap: wrap; }
   .config-switch { color: #303d4d; }
+  .config-value { color: #303d4d; background: #f7f9fc; border: 1px solid #e6ebf0; border-radius: 2px; padding: 2px 8px; font-size: 12px; }
   .info-dot { width: 14px; height: 14px; border: 1px solid #98a4b3; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #98a4b3; cursor: help; vertical-align: middle; margin-left: 4px; }
   .info-dot:hover { border-color: #187bff; color: #187bff; }
   .email-tip { color: #8794a4; font-size: 12px; margin: 0 0 16px; line-height: 1.7; }
@@ -314,8 +315,8 @@
         <div class="panel-head">功能配置</div>
         <section class="section">
           <div class="config-row">
-            <div class="config-row-title">进件指定微信渠道号配置 <span class="info-dot">?</span></div>
-            <div class="config-line"><span>进件指定微信渠道号①：</span><span class="config-switch">开启</span><button class="batch-btn">设置</button></div>
+            <div class="config-row-title">进件指定微信渠道号配置 <span class="info-dot" title="开启后，进件时可指定微信渠道号①">?</span></div>
+            <div class="config-line"><span>进件指定微信渠道号①：</span><span class="config-switch">开启</span><span class="config-value" id="channelValue">wx_channel_001</span><button class="batch-btn" id="channelSettingsBtn">设置</button></div>
           </div>
         </section>
         <section class="section last">
@@ -420,6 +421,24 @@
     <div class="modal-foot">
       <button class="btn cancel" id="cancelDeleteEmail">取消</button>
       <button class="btn danger" id="confirmDeleteEmail">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="channelModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="channelModalTitle">
+    <div class="modal-head"><div class="modal-title" id="channelModalTitle">设置微信渠道号</div><button class="modal-close" id="closeChannelModal" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <div class="modal-tip">用于进件时指定微信渠道号①，保存后立即生效。</div>
+      <div class="form-row">
+        <label class="form-label" for="channelInput"><span class="required">*</span>微信渠道号①</label>
+        <input class="form-input" id="channelInput" maxlength="64" placeholder="请输入微信渠道号">
+        <div class="form-error" id="errChannel"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn cancel" id="cancelChannel">取消</button>
+      <button class="btn save" id="saveChannel">保存</button>
     </div>
   </div>
 </div>
@@ -878,6 +897,47 @@
   document.getElementById('confirmDeleteEmail').addEventListener('click', confirmDeleteEmail);
   deleteEmailModal.addEventListener('click', function(e){ if (e.target === deleteEmailModal) closeDeleteEmailModal(); });
 
+  var channelModal = document.getElementById('channelModal');
+  var channelInput = document.getElementById('channelInput');
+  var channelError = document.getElementById('errChannel');
+  var channelValueEl = document.getElementById('channelValue');
+  var currentChannel = channelValueEl.textContent.trim();
+
+  function openChannelModal() {
+    channelInput.value = currentChannel;
+    channelError.textContent = '';
+    channelInput.classList.remove('error');
+    channelModal.classList.add('show');
+    setTimeout(function(){ channelInput.focus(); }, 0);
+  }
+
+  function closeChannelModal() {
+    channelModal.classList.remove('show');
+  }
+
+  function saveChannel() {
+    var value = channelInput.value.trim();
+    if (!value) {
+      channelError.textContent = '请输入微信渠道号';
+      channelInput.classList.add('error');
+      return;
+    }
+    currentChannel = value;
+    channelValueEl.textContent = value;
+    closeChannelModal();
+    showToast('微信渠道号配置已保存');
+  }
+
+  document.getElementById('channelSettingsBtn').addEventListener('click', openChannelModal);
+  document.getElementById('closeChannelModal').addEventListener('click', closeChannelModal);
+  document.getElementById('cancelChannel').addEventListener('click', closeChannelModal);
+  document.getElementById('saveChannel').addEventListener('click', saveChannel);
+  channelModal.addEventListener('click', function(e){ if (e.target === channelModal) closeChannelModal(); });
+  channelInput.addEventListener('input', function(){
+    channelError.textContent = '';
+    channelInput.classList.remove('error');
+  });
+
   function showConfigPage() {
     document.getElementById('pageOrg').classList.add('is-hidden');
     document.getElementById('pageConfig').classList.remove('is-hidden');
@@ -900,10 +960,13 @@
   }
   document.getElementById('sideConfig').addEventListener('click', showConfigPage);
   document.getElementById('sideOrg').addEventListener('click', showOrgPage);
+  document.getElementById('tabConfig').addEventListener('click', showConfigPage);
+  document.getElementById('tabOrg').addEventListener('click', showOrgPage);
 
   document.addEventListener('keydown', function(e){
     if (e.key !== 'Escape') return;
-    if (deleteEmailModal.classList.contains('show')) closeDeleteEmailModal();
+    if (channelModal.classList.contains('show')) closeChannelModal();
+    else if (deleteEmailModal.classList.contains('show')) closeDeleteEmailModal();
     else if (emailModal.classList.contains('show')) closeEmailModal();
   });
 
