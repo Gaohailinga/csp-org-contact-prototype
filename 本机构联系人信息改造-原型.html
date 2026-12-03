@@ -87,10 +87,13 @@
   .reveal-item { display: flex; gap: 8px; }
   .reveal-item .label { min-width: 110px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 14px; column-gap: 24px; }
+  #contactDisplay { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
   .label { color: #8794a4; margin-right: 6px; flex: 0 0 auto; }
   .value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; }
   .value.empty { color: #a8b2bf; }
+  .field-view { color: #187bff; font-size: 12px; text-decoration: none; cursor: pointer; margin-left: 8px; flex: 0 0 auto; }
+  .field-view:hover { text-decoration: underline; }
 
   .batch-btn { background: #187bff; color: #fff; border: none; border-radius: 3px; padding: 6px 14px; cursor: pointer; font-size: 12px; }
   .agreement-group { border-top: 1px solid #e6ebf0; padding: 12px 0; }
@@ -261,12 +264,12 @@
         <section class="section" id="contactCard">
           <div class="section-head">
             <div class="section-title">联系人信息</div>
-            <div class="head-actions"><a class="edit-link" id="viewContact">查看</a><a class="edit-link" id="editContact">修改</a></div>
+            <div class="head-actions"><a class="edit-link" id="editContact">修改</a></div>
           </div>
           <div class="grid" id="contactDisplay">
             <div class="field"><span class="label">联系人姓名：</span><span class="value" id="showName">王小明</span></div>
-            <div class="field"><span class="label">联系人身份证号：</span><span class="value" id="showId">110101199001011234</span></div>
-            <div class="field"><span class="label">联系人手机号：</span><span class="value" id="showPhone">17604861425</span></div>
+            <div class="field"><span class="label">联系人身份证号：</span><span class="value" id="showId">110101199001011234</span><a class="field-view" data-field="id">查看</a></div>
+            <div class="field"><span class="label">联系人手机号：</span><span class="value" id="showPhone">17604861425</span><a class="field-view" data-field="phone">查看</a></div>
             <div class="field"><span class="label">电子邮箱：</span><span class="value" id="showEmail">xiaoming@example.com</span></div>
           </div>
         </section>
@@ -331,7 +334,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head"><div class="modal-title" id="modalTitle">修改联系人信息</div><button class="modal-close" id="closeModal" aria-label="关闭">×</button></div>
     <div class="modal-body">
-      <div class="modal-tip">已保存信息以掩码带入，未修改的字段保存后仍保留原值。</div>
+      <div class="modal-tip">已保存信息带入修改弹窗，其中姓名、电子邮箱为完整值，身份证号、手机号为掩码值；未修改的字段保存后仍保留原值。</div>
       <div class="form-row">
         <label class="form-label" for="inputName"><span class="required">*</span>联系人姓名</label>
         <input class="form-input" id="inputName" maxlength="30">
@@ -376,12 +379,9 @@
       </div>
     </div>
     <div class="modal-body" id="revealPanel" style="display:none">
-      <div class="reveal-tip">验证通过，以下为完整联系人信息</div>
+      <div class="reveal-tip">验证通过，以下为当前字段完整信息</div>
       <div class="reveal-grid">
-        <div class="reveal-item"><span class="label">联系人姓名：</span><span id="revealName"></span></div>
-        <div class="reveal-item"><span class="label">联系人身份证号：</span><span id="revealId"></span></div>
-        <div class="reveal-item"><span class="label">联系人手机号：</span><span id="revealPhone"></span></div>
-        <div class="reveal-item"><span class="label">电子邮箱：</span><span id="revealEmail"></span></div>
+        <div class="reveal-item"><span class="label" id="revealLabel">联系人身份证号：</span><span id="revealValue"></span></div>
       </div>
     </div>
     <div class="modal-foot">
@@ -455,10 +455,6 @@
     email: document.getElementById('errEmail')
   };
 
-  function maskName(v) {
-    if (!v) return '--';
-    return v.charAt(0) + '*'.repeat(Math.max(v.length - 1, 1));
-  }
   function maskId(v) {
     if (!v) return '--';
     return v.slice(0, 6) + '********' + v.slice(-4);
@@ -467,13 +463,6 @@
     if (!v) return '--';
     return v.slice(0, 3) + '****' + v.slice(-4);
   }
-  function maskEmail(v) {
-    if (!v) return '--';
-    var parts = v.split('@');
-    if (parts.length !== 2) return '***';
-    return parts[0].charAt(0) + '***@' + parts[1];
-  }
-
   function showValue(id, value) {
     var el = document.getElementById(id);
     el.textContent = value || '--';
@@ -481,10 +470,13 @@
   }
 
   function renderContact() {
-    showValue('showName', maskName(contact.name));
+    showValue('showName', contact.name);
     showValue('showId', maskId(contact.id));
     showValue('showPhone', maskPhone(contact.phone));
-    showValue('showEmail', maskEmail(contact.email));
+    showValue('showEmail', contact.email);
+    Array.prototype.forEach.call(document.querySelectorAll('.field-view'), function(link){
+      link.style.display = contact[link.getAttribute('data-field')] ? '' : 'none';
+    });
   }
 
   function clearErrors() {
@@ -498,10 +490,10 @@
 
   function openModal() {
     clearErrors();
-    inputs.name.value = contact.name ? maskName(contact.name) : '';
+    inputs.name.value = contact.name || '';
     inputs.id.value = contact.id ? maskId(contact.id) : '';
     inputs.phone.value = contact.phone ? maskPhone(contact.phone) : '';
-    inputs.email.value = contact.email ? maskEmail(contact.email) : '';
+    inputs.email.value = contact.email || '';
     modal.classList.add('show');
     setTimeout(function(){ inputs.name.focus(); }, 0);
   }
@@ -511,10 +503,10 @@
   function validate() {
     clearErrors();
     var ok = true;
-    var sameName = inputs.name.value.trim() === maskName(contact.name);
+    var sameName = !!contact.name && inputs.name.value.trim() === contact.name;
     var sameId = inputs.id.value.trim() === maskId(contact.id);
     var samePhone = inputs.phone.value.trim() === maskPhone(contact.phone);
-    var sameEmail = inputs.email.value.trim() === maskEmail(contact.email);
+    var sameEmail = !!contact.email && inputs.email.value.trim() === contact.email;
     var name = sameName ? contact.name : inputs.name.value.trim();
     var id = sameId ? contact.id : inputs.id.value.trim().toUpperCase();
     var phone = samePhone ? contact.phone : inputs.phone.value.trim();
@@ -562,6 +554,11 @@
   var closeReveal = document.getElementById('closeReveal');
   var captchaCanvas = document.getElementById('captchaCanvas');
   var captchaText = '';
+  var currentViewField = '';
+  var viewFields = {
+    id: { label: '联系人身份证号', getValue: function(){ return contact.id; } },
+    phone: { label: '联系人手机号', getValue: function(){ return contact.phone; } }
+  };
 
   function drawCaptcha() {
     var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -588,7 +585,13 @@
     }
   }
 
-  function openViewModal() {
+  function openViewModal(fieldKey) {
+    var field = viewFields[fieldKey];
+    if (!field) return;
+    currentViewField = fieldKey;
+    document.getElementById('viewModalTitle').textContent = '查看' + field.label;
+    document.getElementById('revealLabel').textContent = field.label + '：';
+    document.getElementById('revealValue').textContent = '';
     errCode.textContent = '';
     codeInput.value = '';
     codeInput.classList.remove('error');
@@ -601,13 +604,14 @@
     setTimeout(function(){ codeInput.focus(); }, 0);
   }
 
-  function closeViewModal() { viewModal.classList.remove('show'); }
+  function closeViewModal() {
+    currentViewField = '';
+    viewModal.classList.remove('show');
+  }
 
   function revealContact() {
-    document.getElementById('revealName').textContent = contact.name || '--';
-    document.getElementById('revealId').textContent = contact.id || '--';
-    document.getElementById('revealPhone').textContent = contact.phone || '--';
-    document.getElementById('revealEmail').textContent = contact.email || '--';
+    var field = viewFields[currentViewField];
+    document.getElementById('revealValue').textContent = field ? (field.getValue() || '--') : '--';
     verifyPanel.style.display = 'none';
     revealPanel.style.display = 'block';
     confirmCode.style.display = 'none';
@@ -619,7 +623,9 @@
   document.getElementById('cancelBtn').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
 
-  document.getElementById('viewContact').addEventListener('click', openViewModal);
+  Array.prototype.forEach.call(document.querySelectorAll('.field-view'), function(link){
+    link.addEventListener('click', function(){ openViewModal(this.getAttribute('data-field')); });
+  });
   document.getElementById('closeViewModal').addEventListener('click', closeViewModal);
   document.getElementById('cancelView').addEventListener('click', closeViewModal);
   closeReveal.addEventListener('click', closeViewModal);
