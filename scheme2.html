@@ -719,13 +719,14 @@
       var item = document.createElement('div');
       item.className = 'email-item';
       item.setAttribute('data-email-index', index);
+      var isDefault = email.toLowerCase() === contact.email.toLowerCase();
 
       var label = document.createElement('span');
       label.className = 'email-label';
       label.textContent = '通知邮箱' + (index + 1) + '：';
 
       var defaultTag = null;
-      if (index === 0) {
+      if (isDefault) {
         item.classList.add('is-default');
         defaultTag = document.createElement('span');
         defaultTag.className = 'email-default-tag';
@@ -748,11 +749,12 @@
       edit.addEventListener('click', function(){ openEmailModal(index); });
       actions.appendChild(edit);
 
-      if (index > 0) {
+      if (!isDefault) {
         var setDefault = document.createElement('a');
         setDefault.className = 'set-default-email';
         setDefault.href = 'javascript:void(0)';
         setDefault.textContent = '设为默认';
+        setDefault.title = '仅切换默认标识，不改变邮箱顺序';
         setDefault.addEventListener('click', function(){ setDefaultEmail(index); });
         actions.appendChild(setDefault);
 
@@ -773,13 +775,30 @@
   }
 
   function setDefaultEmail(index) {
-    if (index <= 0 || index >= emails.length) return;
-    var email = emails.splice(index, 1)[0];
-    emails.unshift(email);
+    if (index < 0 || index >= emails.length) return;
+    var email = emails[index];
+    if (email.toLowerCase() === contact.email.toLowerCase()) return;
     contact.email = email;
     renderContact();
     renderEmails();
     showToast('已设为默认邮箱');
+  }
+
+  function syncEmailsWithContact(oldDefaultEmail, newDefaultEmail) {
+    var lowerNew = newDefaultEmail.toLowerCase();
+    var lowerOld = oldDefaultEmail.toLowerCase();
+    var existingIndex = -1;
+    var oldIndex = -1;
+    for (var i = 0; i < emails.length; i++) {
+      if (emails[i].toLowerCase() === lowerNew) existingIndex = i;
+      if (emails[i].toLowerCase() === lowerOld) oldIndex = i;
+    }
+    if (existingIndex > -1) return;
+    if (oldIndex > -1) {
+      emails[oldIndex] = newDefaultEmail;
+    } else {
+      emails.push(newDefaultEmail);
+    }
   }
 
   var emailModal = document.getElementById('emailModal');
@@ -793,7 +812,7 @@
     }
 
     editingEmailIndex = isEdit ? index : -1;
-    var isDefault = editingEmailIndex === 0;
+    var isDefault = isEdit && emails[index].toLowerCase() === contact.email.toLowerCase();
     var input = document.getElementById('newEmail');
     var title = document.getElementById('emailModalTitle');
     var tip = document.getElementById('emailModalTip');
@@ -846,14 +865,15 @@
     }
 
     if (editIndex >= 0) {
+      var wasDefault = emails[editIndex].toLowerCase() === contact.email.toLowerCase();
       emails[editIndex] = email;
-      if (editIndex === 0) {
+      if (wasDefault) {
         contact.email = email;
         renderContact();
       }
       renderEmails();
       closeEmailModal();
-      showToast(editIndex === 0 ? '默认邮箱已更新' : '通知邮箱已更新');
+      showToast(wasDefault ? '默认邮箱已更新' : '通知邮箱已更新');
       return;
     }
 
@@ -866,7 +886,8 @@
   var deleteEmailModal = document.getElementById('deleteEmailModal');
   var pendingDeleteIndex = -1;
   function askDeleteEmail(index) {
-    if (index < 1) return;
+    if (index < 0 || index >= emails.length) return;
+    if (emails[index].toLowerCase() === contact.email.toLowerCase()) return;
     pendingDeleteIndex = index;
     document.getElementById('deleteEmailText').textContent = '确认删除通知邮箱“' + emails[index] + '”？删除后不可恢复。';
     deleteEmailModal.classList.add('show');
@@ -876,7 +897,7 @@
     pendingDeleteIndex = -1;
   }
   function confirmDeleteEmail() {
-    if (pendingDeleteIndex > 0) {
+    if (pendingDeleteIndex >= 0 && pendingDeleteIndex < emails.length) {
       emails.splice(pendingDeleteIndex, 1);
       renderEmails();
       showToast('通知邮箱已删除');
@@ -930,11 +951,9 @@
   document.getElementById('saveBtn').addEventListener('click', function(){
     var data = validate();
     if (!data) return;
+    var previousDefaultEmail = contact.email;
     contact = data;
-    emails[0] = contact.email;
-    for (var i = emails.length - 1; i >= 1; i--) {
-      if (emails[i].toLowerCase() === contact.email.toLowerCase()) emails.splice(i, 1);
-    }
+    syncEmailsWithContact(previousDefaultEmail, contact.email);
     renderContact();
     renderEmails();
     closeModal();
