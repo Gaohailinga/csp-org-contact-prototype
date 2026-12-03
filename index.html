@@ -108,6 +108,21 @@
   .rate-table { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px; }
   .rate-table > div { border: 1px solid #e6ebf0; background: #fff; min-height: 46px; display: flex; align-items: center; justify-content: center; color: #5f6d7e; }
   .rate-table > div + div { border-left: none; }
+  .is-hidden { display: none !important; }
+  .config-row { margin-bottom: 22px; }
+  .config-row-title { font-size: 14px; font-weight: 600; color: #303d4d; margin-bottom: 14px; }
+  .config-line { display: flex; align-items: center; gap: 10px; color: #5f6d7e; }
+  .config-switch { color: #303d4d; }
+  .info-dot { width: 14px; height: 14px; border: 1px solid #98a4b3; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #98a4b3; }
+  .email-tip { color: #8794a4; font-size: 12px; margin: 0 0 14px; }
+  .email-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 24px; }
+  .email-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .email-label { color: #8794a4; white-space: nowrap; }
+  .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .default-tag { background: #e8f4ff; color: #187bff; border: 1px solid #b9dcff; border-radius: 2px; padding: 1px 5px; font-size: 11px; white-space: nowrap; }
+  .set-default { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .email-radio-list { display: grid; gap: 12px; }
+  .email-radio-item { display: flex; align-items: center; gap: 10px; }
 
   .float-btn {
     position: fixed; right: 16px; bottom: 40px; width: 32px; height: 32px; border-radius: 50%;
@@ -184,9 +199,9 @@
     <div class="collapse"><svg class="icon"><use href="#i-collapse"/></svg><span>收起</span></div>
     <div class="side-group">
       <div class="group-title"><span class="label"><svg class="icon"><use href="#i-org"/></svg>机构管理</span><svg class="icon chev"><use href="#i-up"/></svg></div>
-      <div class="side-item active"><svg class="icon"><use href="#i-people"/></svg><span class="text">本机构管理</span><span class="help-dot">?</span></div>
+      <div class="side-item active" id="sideOrg"><svg class="icon"><use href="#i-people"/></svg><span class="text">本机构管理</span><span class="help-dot">?</span></div>
       <div class="side-item"><svg class="icon"><use href="#i-tree"/></svg><span class="text">进件费率模板管理</span><span class="plus">+</span></div>
-      <div class="side-item"><svg class="icon"><use href="#i-gear"/></svg><span class="text">功能配置</span><span class="plus">+</span></div>
+      <div class="side-item" id="sideConfig"><svg class="icon"><use href="#i-gear"/></svg><span class="text">功能配置</span><span class="plus">+</span></div>
       <div class="side-item"><svg class="icon"><use href="#i-tree"/></svg><span class="text">下级机构管理</span><span class="plus">+</span></div>
       <div class="side-item"><svg class="icon"><use href="#i-people"/></svg><span class="text">办公人员管理</span><span class="plus">+</span></div>
       <div class="side-item"><svg class="icon"><use href="#i-people"/></svg><span class="text">业务员管理</span><span class="plus">+</span></div>
@@ -203,14 +218,17 @@
 
   <main class="main">
     <div class="tabs">
-      <div class="tab"><span>首页</span><span class="x">×</span></div>
-      <div class="tab"><span>商户审核数据管理</span><span class="x">×</span></div>
-      <div class="tab"><span>商户信息</span><span class="x">×</span></div>
-      <div class="tab"><span>商户管理</span><span class="x">×</span></div>
-      <div class="tab active"><span>本机构管理</span><span class="x">×</span></div>
+      <div class="tab org-tab"><span>首页</span><span class="x">×</span></div>
+      <div class="tab org-tab"><span>商户审核数据管理</span><span class="x">×</span></div>
+      <div class="tab org-tab"><span>商户信息</span><span class="x">×</span></div>
+      <div class="tab org-tab"><span>商户管理</span><span class="x">×</span></div>
+      <div class="tab active org-tab" id="tabOrg"><span>本机构管理</span><span class="x">×</span></div>
+      <div class="tab config-tab is-hidden"><span>首页</span><span class="x">×</span></div>
+      <div class="tab config-tab is-hidden"><span>下级机构管理</span><span class="x">×</span></div>
+      <div class="tab config-tab active is-hidden" id="tabConfig"><span>功能配置</span><span class="x">×</span></div>
     </div>
 
-    <div class="page">
+    <div class="page" id="pageOrg">
       <div class="panel">
         <div class="panel-head">本机构信息</div>
 
@@ -278,6 +296,23 @@
               <div>签约成本</div><div>银联商户交易</div><div>微信商户交易</div>
             </div>
           </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="page is-hidden" id="pageConfig">
+      <div class="panel">
+        <div class="panel-head">功能配置</div>
+        <section class="section">
+          <div class="config-row">
+            <div class="config-row-title">进件指定微信渠道号配置 <span class="info-dot">?</span></div>
+            <div class="config-line"><span>进件指定微信渠道号①：</span><span class="config-switch">开启</span><button class="batch-btn">设置</button></div>
+          </div>
+        </section>
+        <section class="section last">
+          <div class="section-head"><div class="section-title">通知接收邮箱配置</div><a class="edit-link" id="editEmail">编辑</a></div>
+          <div class="email-tip">默认邮箱为联系人邮箱，可在“本机构信息 - 联系人信息”中修改；也可点击非默认邮箱后的“设为默认”进行切换。</div>
+          <div class="email-grid" id="emailGrid"></div>
         </section>
       </div>
     </div>
@@ -351,6 +386,20 @@
   </div>
 </div>
 
+<div class="modal-mask" id="emailModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle">
+    <div class="modal-head"><div class="modal-title" id="emailModalTitle">编辑通知接收邮箱</div><button class="modal-close" id="closeEmailModal" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <div class="modal-tip">选择默认邮箱。默认邮箱与联系人邮箱保持一致，保存后同步更新。</div>
+      <div class="email-radio-list" id="emailRadioList"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn cancel" id="cancelEmail">取消</button>
+      <button class="btn save" id="saveEmail">保存</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast">联系人信息保存成功</div>
 
 <script>
@@ -360,6 +409,14 @@
     phone: '17604861425',
     email: 'xiaoming@example.com'
   };
+  var emails = [
+    contact.email,
+    'li_qing@suixingpay.com',
+    'li_rz@suixingpay.com',
+    'xie_gb@suixingpay.com',
+    'wang_ay@suixingpay.com',
+    'zhang_nn@suixingpay.com'
+  ];
 
   var modal = document.getElementById('contactModal');
   var inputs = {
@@ -583,16 +640,121 @@
     });
   });
 
+  function renderEmails() {
+    var grid = document.getElementById('emailGrid');
+    grid.innerHTML = '';
+    emails.forEach(function(email, index){
+      var item = document.createElement('div');
+      item.className = 'email-item';
+      var label = document.createElement('span');
+      label.className = 'email-label';
+      label.textContent = '邮箱地址' + (index + 1) + '：';
+      var value = document.createElement('span');
+      value.className = 'email-value';
+      value.textContent = email;
+      item.appendChild(label);
+      item.appendChild(value);
+      if (index === 0) {
+        var tag = document.createElement('span');
+        tag.className = 'default-tag';
+        tag.textContent = '默认邮箱';
+        item.appendChild(tag);
+      } else {
+        var link = document.createElement('a');
+        link.className = 'set-default';
+        link.href = 'javascript:void(0)';
+        link.textContent = '设为默认';
+        link.addEventListener('click', function(){ setDefaultEmail(index); });
+        item.appendChild(link);
+      }
+      grid.appendChild(item);
+    });
+  }
+
+  function setDefaultEmail(index) {
+    if (index === 0) return;
+    var target = emails.splice(index, 1)[0];
+    emails.unshift(target);
+    contact.email = target;
+    renderEmails();
+    renderContact();
+    showToast('默认邮箱已切换');
+  }
+
+  var emailModal = document.getElementById('emailModal');
+  function renderEmailRadioList() {
+    var list = document.getElementById('emailRadioList');
+    list.innerHTML = '';
+    emails.forEach(function(email, index){
+      var item = document.createElement('label');
+      item.className = 'email-radio-item';
+      var radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'defaultEmail';
+      radio.value = index;
+      radio.checked = index === 0;
+      var text = document.createElement('span');
+      text.textContent = email + (index === 0 ? '（当前默认）' : '');
+      item.appendChild(radio);
+      item.appendChild(text);
+      list.appendChild(item);
+    });
+  }
+  function openEmailModal() { renderEmailRadioList(); emailModal.classList.add('show'); }
+  function closeEmailModal() { emailModal.classList.remove('show'); }
+  function saveEmailDefault() {
+    var selected = document.querySelector('input[name="defaultEmail"]:checked');
+    var index = selected ? parseInt(selected.value, 10) : 0;
+    if (index !== 0) setDefaultEmail(index);
+    closeEmailModal();
+  }
+
+  document.getElementById('editEmail').addEventListener('click', openEmailModal);
+  document.getElementById('closeEmailModal').addEventListener('click', closeEmailModal);
+  document.getElementById('cancelEmail').addEventListener('click', closeEmailModal);
+  document.getElementById('saveEmail').addEventListener('click', saveEmailDefault);
+  emailModal.addEventListener('click', function(e){ if (e.target === emailModal) closeEmailModal(); });
+
+  function showConfigPage() {
+    document.getElementById('pageOrg').classList.add('is-hidden');
+    document.getElementById('pageConfig').classList.remove('is-hidden');
+    document.querySelectorAll('.org-tab').forEach(function(el){ el.classList.add('is-hidden'); });
+    document.querySelectorAll('.config-tab').forEach(function(el){ el.classList.remove('is-hidden'); });
+    document.getElementById('sideOrg').classList.remove('active');
+    document.getElementById('sideConfig').classList.add('active');
+    document.getElementById('tabOrg').classList.remove('active');
+    document.getElementById('tabConfig').classList.add('active');
+  }
+  function showOrgPage() {
+    document.getElementById('pageConfig').classList.add('is-hidden');
+    document.getElementById('pageOrg').classList.remove('is-hidden');
+    document.querySelectorAll('.config-tab').forEach(function(el){ el.classList.add('is-hidden'); });
+    document.querySelectorAll('.org-tab').forEach(function(el){ el.classList.remove('is-hidden'); });
+    document.getElementById('sideConfig').classList.remove('active');
+    document.getElementById('sideOrg').classList.add('active');
+    document.getElementById('tabConfig').classList.remove('active');
+    document.getElementById('tabOrg').classList.add('active');
+  }
+  document.getElementById('sideConfig').addEventListener('click', showConfigPage);
+  document.getElementById('sideOrg').addEventListener('click', showOrgPage);
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && emailModal.classList.contains('show')) closeEmailModal();
+  });
+
   document.getElementById('saveBtn').addEventListener('click', function(){
     var data = validate();
     if (!data) return;
     contact = data;
+    emails[0] = contact.email;
     renderContact();
+    renderEmails();
     closeModal();
     showToast('联系人信息保存成功');
   });
 
   renderContact();
+  renderEmails();
 </script>
 </body>
 </html>
