@@ -82,6 +82,7 @@
   .code-row { display: flex; gap: 8px; }
   .code-row .form-input { flex: 1; }
   .captcha-canvas { width: 110px; height: 34px; border: 1px solid #d9e0e8; border-radius: 3px; background: #fff; cursor: pointer; }
+  .captcha-fallback { display: none; width: 110px; height: 34px; line-height: 32px; text-align: center; border: 1px solid #d9e0e8; border-radius: 3px; background: #f4f7fb; color: #1f6fbe; font-weight: 700; font-size: 17px; letter-spacing: 4px; user-select: none; }
   .captcha-refresh { margin-top: 4px; color: #187bff; font-size: 12px; cursor: pointer; }
   .reveal-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .reveal-item { display: flex; gap: 8px; }
@@ -264,8 +265,8 @@
           </div>
           <div class="grid" id="contactDisplay">
             <div class="field"><span class="label">联系人姓名：</span><span class="value" id="showName">王小明</span></div>
-            <div class="field"><span class="label">联系人身份证号：</span><span class="value" id="showId">110101199001011234</span><a class="field-view" data-field="id">查看</a></div>
-            <div class="field"><span class="label">联系人手机号：</span><span class="value" id="showPhone">17604861425</span><a class="field-view" data-field="phone">查看</a></div>
+            <div class="field"><span class="label">联系人身份证号：</span><span class="value" id="showId">110101199001011234</span><a class="field-view" href="javascript:void(0)" role="button" data-field="id">查看</a></div>
+            <div class="field"><span class="label">联系人手机号：</span><span class="value" id="showPhone">17604861425</span><a class="field-view" href="javascript:void(0)" role="button" data-field="phone">查看</a></div>
             <div class="field"><span class="label">电子邮箱：</span><span class="value" id="showEmail">xiaoming@example.com</span></div>
           </div>
         </section>
@@ -369,6 +370,7 @@
         <div class="code-row">
           <input class="form-input" id="codeInput" maxlength="4" placeholder="请输入图中字符">
           <canvas class="captcha-canvas" id="captchaCanvas" width="110" height="34" title="点击刷新验证码"></canvas>
+          <span class="captcha-fallback" id="captchaFallback" title="点击刷新验证码"></span>
         </div>
         <div class="captcha-refresh" id="refreshCaptcha">看不清？点击更换</div>
         <div class="form-error" id="errCode"></div>
@@ -560,24 +562,44 @@
     var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     captchaText = '';
     for (var i = 0; i < 4; i++) captchaText += chars.charAt(Math.floor(Math.random() * chars.length));
-    var ctx = captchaCanvas.getContext('2d');
-    ctx.fillStyle = '#f4f7fb';
-    ctx.fillRect(0, 0, 110, 34);
-    for (var j = 0; j < 4; j++) {
-      ctx.strokeStyle = 'rgba(90,110,140,' + (0.15 + Math.random() * 0.2) + ')';
-      ctx.beginPath();
-      ctx.moveTo(Math.random() * 110, Math.random() * 34);
-      ctx.lineTo(Math.random() * 110, Math.random() * 34);
-      ctx.stroke();
+    var fallback = document.getElementById('captchaFallback');
+    var ctx = null;
+    try {
+      ctx = captchaCanvas.getContext ? captchaCanvas.getContext('2d') : null;
+    } catch (e) {
+      ctx = null;
     }
-    for (var k = 0; k < captchaText.length; k++) {
-      ctx.save();
-      ctx.translate(14 + k * 24, 22);
-      ctx.rotate((Math.random() - 0.5) * 0.35);
-      ctx.font = 'bold 19px Arial';
-      ctx.fillStyle = ['#1f6fbe', '#c0392b', '#5b4b8a', '#237a57'][k];
-      ctx.fillText(captchaText.charAt(k), 0, 0);
-      ctx.restore();
+    if (!ctx) {
+      captchaCanvas.style.display = 'none';
+      fallback.textContent = captchaText;
+      fallback.style.display = 'inline-block';
+      return;
+    }
+    captchaCanvas.style.display = '';
+    fallback.style.display = 'none';
+    try {
+      ctx.fillStyle = '#f4f7fb';
+      ctx.fillRect(0, 0, 110, 34);
+      for (var j = 0; j < 4; j++) {
+        ctx.strokeStyle = 'rgba(90,110,140,' + (0.15 + Math.random() * 0.2) + ')';
+        ctx.beginPath();
+        ctx.moveTo(Math.random() * 110, Math.random() * 34);
+        ctx.lineTo(Math.random() * 110, Math.random() * 34);
+        ctx.stroke();
+      }
+      for (var k = 0; k < captchaText.length; k++) {
+        ctx.save();
+        ctx.translate(14 + k * 24, 22);
+        ctx.rotate((Math.random() - 0.5) * 0.35);
+        ctx.font = 'bold 19px Arial';
+        ctx.fillStyle = ['#1f6fbe', '#c0392b', '#5b4b8a', '#237a57'][k];
+        ctx.fillText(captchaText.charAt(k), 0, 0);
+        ctx.restore();
+      }
+    } catch (e) {
+      captchaCanvas.style.display = 'none';
+      fallback.textContent = captchaText;
+      fallback.style.display = 'inline-block';
     }
   }
 
@@ -591,18 +613,23 @@
     errCode.textContent = '';
     codeInput.value = '';
     codeInput.classList.remove('error');
-    drawCaptcha();
     verifyPanel.style.display = 'block';
     revealPanel.style.display = 'none';
     confirmCode.style.display = 'inline-block';
     closeReveal.style.display = 'none';
     viewModal.classList.add('show');
+    drawCaptcha();
     setTimeout(function(){ codeInput.focus(); }, 0);
   }
 
   function closeViewModal() {
     currentViewField = '';
     viewModal.classList.remove('show');
+    verifyPanel.style.display = 'block';
+    revealPanel.style.display = 'none';
+    codeInput.value = '';
+    codeInput.classList.remove('error');
+    errCode.textContent = '';
   }
 
   function revealContact() {
@@ -619,16 +646,31 @@
   document.getElementById('cancelBtn').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
 
-  Array.prototype.forEach.call(document.querySelectorAll('.field-view'), function(link){
-    link.addEventListener('click', function(){ openViewModal(this.getAttribute('data-field')); });
+  document.addEventListener('click', function(e){
+    var target = e.target;
+    while (target && target !== document) {
+      if (target.classList && target.classList.contains('field-view')) {
+        e.preventDefault();
+        openViewModal(target.getAttribute('data-field'));
+        return;
+      }
+      target = target.parentNode;
+    }
   });
   document.getElementById('closeViewModal').addEventListener('click', closeViewModal);
   document.getElementById('cancelView').addEventListener('click', closeViewModal);
   closeReveal.addEventListener('click', closeViewModal);
   viewModal.addEventListener('click', function(e){ if (e.target === viewModal) closeViewModal(); });
 
-  captchaCanvas.addEventListener('click', drawCaptcha);
-  document.getElementById('refreshCaptcha').addEventListener('click', drawCaptcha);
+  function refreshCaptcha() {
+    errCode.textContent = '';
+    codeInput.value = '';
+    codeInput.classList.remove('error');
+    drawCaptcha();
+  }
+  captchaCanvas.addEventListener('click', refreshCaptcha);
+  document.getElementById('captchaFallback').addEventListener('click', refreshCaptcha);
+  document.getElementById('refreshCaptcha').addEventListener('click', refreshCaptcha);
 
   codeInput.addEventListener('input', function(){
     errCode.textContent = '';
