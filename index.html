@@ -117,6 +117,7 @@
   .email-tip { color: #8794a4; font-size: 12px; margin: 0 0 16px; line-height: 1.7; }
   .email-group + .email-group { margin-top: 20px; padding-top: 18px; border-top: 1px dashed #edf1f5; }
   .email-group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .email-group-head .edit-link { margin-left: auto; }
   .email-group-title { font-size: 13px; font-weight: 600; color: #303d4d; }
   .email-group-note, .email-count { color: #8794a4; font-size: 12px; }
   .email-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 24px; }
@@ -316,7 +317,7 @@
           </div>
         </section>
         <section class="section last">
-          <div class="section-head"><div class="section-title">邮箱配置</div><a class="edit-link" id="editEmail">新增通知邮箱</a></div>
+          <div class="section-head"><div class="section-title">邮箱配置</div></div>
           <div class="email-tip">联系人邮箱默认取机构入驻邮箱，并与“本机构信息 - 联系人信息”中的电子邮箱保持一致，不支持删除；其余邮箱为通知邮箱，可新增和删除，最多 9 个。</div>
           <div id="emailGrid"></div>
         </section>
@@ -711,8 +712,14 @@
     var notifyCount = document.createElement('span');
     notifyCount.className = 'email-count';
     notifyCount.textContent = notifyEmails.length + '/9';
+    var addLink = document.createElement('a');
+    addLink.className = 'edit-link';
+    addLink.id = 'editEmail';
+    addLink.textContent = '新增通知邮箱';
+    addLink.addEventListener('click', openEmailModal);
     notifyHead.appendChild(notifyTitle);
     notifyHead.appendChild(notifyCount);
+    notifyHead.appendChild(addLink);
 
     var notifyGrid = document.createElement('div');
     notifyGrid.className = 'email-grid';
@@ -743,9 +750,6 @@
 
     grid.appendChild(contactGroup);
     grid.appendChild(notifyGroup);
-
-    var addLink = document.getElementById('editEmail');
-    addLink.textContent = '新增通知邮箱';
   }
 
   var emailModal = document.getElementById('emailModal');
@@ -812,7 +816,6 @@
     closeDeleteEmailModal();
   }
 
-  document.getElementById('editEmail').addEventListener('click', openEmailModal);
   document.getElementById('closeEmailModal').addEventListener('click', closeEmailModal);
   document.getElementById('cancelEmail').addEventListener('click', closeEmailModal);
   document.getElementById('saveEmail').addEventListener('click', saveNewEmail);
