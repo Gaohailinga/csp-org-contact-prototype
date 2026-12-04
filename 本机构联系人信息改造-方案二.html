@@ -140,9 +140,8 @@
   .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; min-width: 0; }
   .email-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
   .edit-email { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
-  .set-default-email { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; font-weight: 500; }
   .delete-email { color: #f56c6c; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
-  .edit-email:hover, .set-default-email:hover, .delete-email:hover { text-decoration: underline; }
+  .edit-email:hover, .delete-email:hover { text-decoration: underline; }
   .modal-sm { width: 420px; }
   .btn.danger { background: #f56c6c; border-color: #f56c6c; color: #fff; }
 
@@ -333,7 +332,7 @@
         </section>
         <section class="section last">
           <div class="section-head"><div class="section-title">邮箱配置 <span class="info-dot" title="默认邮箱与「本机构管理 - 联系人信息」中的电子邮箱保持一致">?</span></div></div>
-          <div class="email-tip">默认邮箱不可删除，可切换；默认邮箱外最多可添加 9 个通知邮箱。<br>在功能配置中修改默认邮箱，会同步修改「本机构管理 - 联系人信息」中的电子邮箱。</div>
+          <div class="email-tip">默认邮箱不可删除；默认邮箱外最多可添加 9 个通知邮箱。<br>在功能配置中修改默认邮箱，会同步修改「本机构管理 - 联系人信息」中的电子邮箱。</div>
           <div class="email-toolbar"><button type="button" class="batch-btn" id="addEmail">新增邮箱</button></div>
           <div class="email-grid" id="emailGrid"></div>
         </section>
@@ -785,14 +784,6 @@
       actions.appendChild(edit);
 
       if (!isDefault) {
-        var setDefault = document.createElement('a');
-        setDefault.className = 'set-default-email';
-        setDefault.href = 'javascript:void(0)';
-        setDefault.textContent = '设为默认';
-        setDefault.title = '仅切换默认标识，不改变邮箱顺序';
-        setDefault.addEventListener('click', function(){ setDefaultEmail(index); });
-        actions.appendChild(setDefault);
-
         var del = document.createElement('a');
         del.className = 'delete-email';
         del.href = 'javascript:void(0)';
@@ -807,16 +798,6 @@
       item.appendChild(actions);
       grid.appendChild(item);
     });
-  }
-
-  function setDefaultEmail(index) {
-    if (index < 0 || index >= emails.length) return;
-    var email = emails[index];
-    if (email.toLowerCase() === contact.email.toLowerCase()) return;
-    contact.email = email;
-    renderContact();
-    renderEmails();
-    showToast('已设为默认邮箱');
   }
 
   function syncEmailsWithContact(oldDefaultEmail, newDefaultEmail) {
