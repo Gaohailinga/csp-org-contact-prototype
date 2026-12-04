@@ -134,9 +134,9 @@
   .email-row-error { min-height: 0; margin-top: 3px; }
   .email-row-error:empty { display: none; }
   .email-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 12px; background: #f7fbff; border: 1px solid #e1f0ff; border-radius: 3px; }
-  .email-item.is-default { background: #eef7ff; border-color: #b9dcff; box-shadow: inset 3px 0 0 #187bff; }
+  .email-item.is-contact { background: #eef7ff; border-color: #b9dcff; box-shadow: inset 3px 0 0 #187bff; }
   .email-label { color: #8794a4; white-space: nowrap; flex: 0 0 auto; }
-  .email-default-tag { flex: 0 0 auto; height: 18px; line-height: 18px; padding: 0 6px; border-radius: 2px; background: #187bff; color: #fff; font-size: 11px; }
+  .email-label.is-contact-label { color: #187bff; font-weight: 500; }
   .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; min-width: 0; }
   .email-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
   .edit-email { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
@@ -757,15 +757,9 @@
       var label = document.createElement('span');
       label.className = 'email-label';
       label.textContent = index === 0 ? '联系人邮箱：' : '通知邮箱' + index + '：';
+      if (index === 0) label.classList.add('is-contact-label');
 
-      var defaultTag = null;
-      if (index === 0) {
-        item.classList.add('is-default');
-        defaultTag = document.createElement('span');
-        defaultTag.className = 'email-default-tag';
-        defaultTag.textContent = '默认';
-        defaultTag.title = '与「本机构管理 - 联系人信息」中的电子邮箱保持一致';
-      }
+      if (index === 0) item.classList.add('is-contact');
 
       var value = document.createElement('span');
       value.className = 'email-value';
@@ -793,7 +787,6 @@
 
       item.appendChild(label);
       item.appendChild(value);
-      if (defaultTag) item.appendChild(defaultTag);
       item.appendChild(actions);
       grid.appendChild(item);
     });
