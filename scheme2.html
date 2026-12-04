@@ -134,15 +134,14 @@
   .email-row-error { min-height: 0; margin-top: 3px; }
   .email-row-error:empty { display: none; }
   .email-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 12px; background: #f7fbff; border: 1px solid #e1f0ff; border-radius: 3px; }
-  .email-item.is-default { background: #eef7ff; border-color: #b9dcff; box-shadow: inset 3px 0 0 #187bff; }
+  .email-item.is-contact { background: #eef7ff; border-color: #b9dcff; box-shadow: inset 3px 0 0 #187bff; }
   .email-label { color: #8794a4; white-space: nowrap; flex: 0 0 auto; }
-  .email-default-tag { flex: 0 0 auto; height: 18px; line-height: 18px; padding: 0 6px; border-radius: 2px; background: #187bff; color: #fff; font-size: 11px; }
+  .email-label.is-contact-label { color: #187bff; font-weight: 500; }
   .email-value { color: #303d4d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; min-width: 0; }
   .email-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
   .edit-email { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
-  .set-default-email { color: #187bff; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; font-weight: 500; }
   .delete-email { color: #f56c6c; text-decoration: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
-  .edit-email:hover, .set-default-email:hover, .delete-email:hover { text-decoration: underline; }
+  .edit-email:hover, .delete-email:hover { text-decoration: underline; }
   .modal-sm { width: 420px; }
   .btn.danger { background: #f56c6c; border-color: #f56c6c; color: #fff; }
 
@@ -332,8 +331,8 @@
           </div>
         </section>
         <section class="section last">
-          <div class="section-head"><div class="section-title">邮箱配置 <span class="info-dot" title="默认邮箱与「本机构管理 - 联系人信息」中的电子邮箱保持一致">?</span></div></div>
-          <div class="email-tip">默认邮箱不可删除，可切换；默认邮箱外最多可添加 9 个通知邮箱。</div>
+          <div class="section-head"><div class="section-title">邮箱配置 <span class="info-dot" title="联系人邮箱与「本机构管理 - 联系人信息」中的电子邮箱保持一致">?</span></div></div>
+          <div class="email-tip">联系人邮箱不可删除；联系人邮箱外最多可添加 9 个通知邮箱。<br>在功能配置中修改联系人邮箱，会同步修改「本机构管理 - 联系人信息」中的电子邮箱。</div>
           <div class="email-toolbar"><button type="button" class="batch-btn" id="addEmail">新增邮箱</button></div>
           <div class="email-grid" id="emailGrid"></div>
         </section>
@@ -411,7 +410,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle">
     <div class="modal-head"><div class="modal-title" id="emailModalTitle">新增邮箱</div><button class="modal-close" id="closeEmailModal" aria-label="关闭">×</button></div>
     <div class="modal-body">
-      <div class="modal-tip" id="emailModalTip">一次可添加多个通知邮箱，默认邮箱外最多可添加 9 个。</div>
+      <div class="modal-tip" id="emailModalTip">一次可添加多个通知邮箱，联系人邮箱外最多可添加 9 个。</div>
       <div class="form-row">
         <div class="form-label"><span class="required">*</span><span id="emailFieldLabel">通知邮箱</span></div>
         <div class="email-input-list" id="emailInputList"></div>
@@ -754,19 +753,16 @@
       var item = document.createElement('div');
       item.className = 'email-item';
       item.setAttribute('data-email-index', index);
-      var isDefault = email.toLowerCase() === contact.email.toLowerCase();
+      var isContact = index === 0;
 
       var label = document.createElement('span');
       label.className = 'email-label';
-      label.textContent = '通知邮箱' + (index + 1) + '：';
-
-      var defaultTag = null;
-      if (isDefault) {
-        item.classList.add('is-default');
-        defaultTag = document.createElement('span');
-        defaultTag.className = 'email-default-tag';
-        defaultTag.textContent = '默认';
-        defaultTag.title = '与「本机构管理 - 联系人信息」中的电子邮箱保持一致';
+      if (isContact) {
+        item.classList.add('is-contact');
+        label.classList.add('is-contact-label');
+        label.textContent = '联系人邮箱：';
+      } else {
+        label.textContent = '通知邮箱' + index + '：';
       }
 
       var value = document.createElement('span');
@@ -784,15 +780,7 @@
       edit.addEventListener('click', function(){ openEmailModal(index); });
       actions.appendChild(edit);
 
-      if (!isDefault) {
-        var setDefault = document.createElement('a');
-        setDefault.className = 'set-default-email';
-        setDefault.href = 'javascript:void(0)';
-        setDefault.textContent = '设为默认';
-        setDefault.title = '仅切换默认标识，不改变邮箱顺序';
-        setDefault.addEventListener('click', function(){ setDefaultEmail(index); });
-        actions.appendChild(setDefault);
-
+      if (!isContact) {
         var del = document.createElement('a');
         del.className = 'delete-email';
         del.href = 'javascript:void(0)';
@@ -803,36 +791,20 @@
 
       item.appendChild(label);
       item.appendChild(value);
-      if (defaultTag) item.appendChild(defaultTag);
       item.appendChild(actions);
       grid.appendChild(item);
     });
   }
 
-  function setDefaultEmail(index) {
-    if (index < 0 || index >= emails.length) return;
-    var email = emails[index];
-    if (email.toLowerCase() === contact.email.toLowerCase()) return;
-    contact.email = email;
-    renderContact();
-    renderEmails();
-    showToast('已设为默认邮箱');
-  }
-
-  function syncEmailsWithContact(oldDefaultEmail, newDefaultEmail) {
-    var lowerNew = newDefaultEmail.toLowerCase();
-    var lowerOld = oldDefaultEmail.toLowerCase();
-    var existingIndex = -1;
-    var oldIndex = -1;
-    for (var i = 0; i < emails.length; i++) {
-      if (emails[i].toLowerCase() === lowerNew) existingIndex = i;
-      if (emails[i].toLowerCase() === lowerOld) oldIndex = i;
+  function syncEmailsWithContact(oldContactEmail, newContactEmail) {
+    var lowerNew = newContactEmail.toLowerCase();
+    for (var i = emails.length - 1; i >= 1; i--) {
+      if (emails[i].toLowerCase() === lowerNew) emails.splice(i, 1);
     }
-    if (existingIndex > -1) return;
-    if (oldIndex > -1) {
-      emails[oldIndex] = newDefaultEmail;
+    if (emails.length) {
+      emails[0] = newContactEmail;
     } else {
-      emails.push(newDefaultEmail);
+      emails.push(newContactEmail);
     }
   }
 
@@ -887,7 +859,7 @@
     input.type = 'text';
     input.className = 'form-input email-input';
     input.maxLength = 64;
-    input.placeholder = emailModalMode === 'edit' && editingEmailIndex === 0 ? '请输入默认邮箱' : '请输入通知邮箱';
+    input.placeholder = emailModalMode === 'edit' && editingEmailIndex === 0 ? '请输入联系人邮箱' : '请输入通知邮箱';
     input.value = value || '';
     input.addEventListener('input', function(){
       input.classList.remove('error');
@@ -935,16 +907,16 @@
 
     editingEmailIndex = isEdit ? index : -1;
     emailModalMode = isEdit ? 'edit' : 'add';
-    var isDefault = isEdit && emails[index].toLowerCase() === contact.email.toLowerCase();
+    var isContact = isEdit && index === 0;
     var title = document.getElementById('emailModalTitle');
     var tip = document.getElementById('emailModalTip');
     var fieldLabel = document.getElementById('emailFieldLabel');
 
-    title.textContent = isEdit ? (isDefault ? '编辑默认邮箱' : '编辑通知邮箱') : '新增邮箱';
+    title.textContent = isEdit ? (isContact ? '编辑联系人邮箱' : '编辑通知邮箱') : '新增邮箱';
     tip.textContent = isEdit
-      ? (isDefault ? '默认邮箱修改后，将同步更新本机构管理 - 联系人信息中的电子邮箱。' : '修改后立即生效，邮箱不可与已有邮箱重复。')
-      : '一次可添加多个通知邮箱，默认邮箱外最多可添加 9 个。';
-    fieldLabel.textContent = isDefault ? '默认邮箱' : '通知邮箱';
+      ? (isContact ? '联系人邮箱修改后，将同步更新本机构管理 - 联系人信息中的电子邮箱。' : '修改后立即生效，邮箱不可与已有邮箱重复。')
+      : '一次可添加多个通知邮箱，联系人邮箱外最多可添加 9 个。';
+    fieldLabel.textContent = isContact ? '联系人邮箱' : '通知邮箱';
     renderEmailInputs(isEdit ? [emails[index]] : ['']);
     emailAddRow.classList.toggle('is-hidden', isEdit);
     clearEmailErrors();
@@ -979,7 +951,7 @@
     }
 
     if (!entries.length) {
-      err.textContent = editIndex >= 0 ? (editIndex === 0 ? '请输入默认邮箱' : '请输入通知邮箱') : '请输入至少一个邮箱';
+      err.textContent = editIndex >= 0 ? (editIndex === 0 ? '请输入联系人邮箱' : '请输入通知邮箱') : '请输入至少一个邮箱';
       if (rows[0]) rows[0].querySelector('.email-input').classList.add('error');
       return;
     }
@@ -1014,15 +986,15 @@
 
     if (editIndex >= 0) {
       var email = entries[0].value;
-      var wasDefault = emails[editIndex].toLowerCase() === contact.email.toLowerCase();
+      var isContactRow = editIndex === 0;
       emails[editIndex] = email;
-      if (wasDefault) {
+      if (isContactRow) {
         contact.email = email;
         renderContact();
       }
       renderEmails();
       closeEmailModal();
-      showToast(wasDefault ? '默认邮箱已更新' : '通知邮箱已更新');
+      showToast(isContactRow ? '联系人邮箱已更新' : '通知邮箱已更新');
       return;
     }
 
@@ -1041,8 +1013,7 @@
   var deleteEmailModal = document.getElementById('deleteEmailModal');
   var pendingDeleteIndex = -1;
   function askDeleteEmail(index) {
-    if (index < 0 || index >= emails.length) return;
-    if (emails[index].toLowerCase() === contact.email.toLowerCase()) return;
+    if (index <= 0 || index >= emails.length) return;
     pendingDeleteIndex = index;
     document.getElementById('deleteEmailText').textContent = '确认删除通知邮箱“' + emails[index] + '”？删除后不可恢复。';
     deleteEmailModal.classList.add('show');
